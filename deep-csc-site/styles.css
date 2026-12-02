@@ -395,3 +395,5 @@ body{background:radial-gradient(ellipse at 50% -14%,#dff2ed 0,transparent 42%),v
 }
 
 body.auth-locked{overflow:hidden}body.auth-locked #modal .modal-close{display:none}
+
+.pwa-install[hidden]{display:none}.pwa-install{border-color:#a7d8c0;background:#ffffff12;color:#f5fff9}

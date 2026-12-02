@@ -12,6 +12,13 @@
   <meta property="og:url" content="https://deepcsc.dpdns.org/">
   <meta property="og:image" content="https://deepcsc.dpdns.org/deep-csc-animated-header.svg">
   <meta name="theme-color" content="#0b3934">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Punjab CSC">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/pwa-icon.svg">
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://ntipueilqrcmpekpazhf.supabase.co; frame-src 'none'; form-action 'self'">
   <title>Punjab CSC — Punjab Services in Chhajli, Sunam</title>
   <link rel="stylesheet" href="styles.css">
@@ -19,6 +26,7 @@
   <script defer src="supabase-live.js"></script>
   <script defer src="app.js"></script>
   <script defer src="owner-dashboard-integrations.js"></script>
+  <script defer src="pwa-register.js"></script>
   <script type="module" src="/speed-insights.js"></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Punjab CSC","description":"Neighborhood digital service point in Chhajli, Sunam for document application guidance, online forms, scanning, printing, public notices and home visits.","url":"https://deepcsc.dpdns.org/","telephone":"+91-7986630948","email":"punjabcsco6@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Chhajli","addressRegion":"Punjab","addressCountry":"IN"},"openingHours":"Mo-Su 00:00-23:59"}</script>
 </head>
@@ -40,7 +48,7 @@
         <div class="eyebrow">PUNJAB CSC · CHHAJLI, SUNAM <i></i></div>
         <h1>Punjab services,<br><em>with local support.</em></h1>
         <p>From Aadhaar and certificates to pensions, job forms and bill help—choose a service, review its checklist and submit a private request in your Punjab CSC account. WhatsApp receives no application details or files.</p>
-        <div class="hero-actions"><a class="button button-lime" href="#documents">Browse services <span>→</span></a><a class="button button-outline" href="https://wa.me/917986630948" target="_blank" rel="noopener"><span class="normal-label">Message Punjab CSC</span><span class="hover-label">WhatsApp us →</span></a></div>
+        <div class="hero-actions"><a class="button button-lime" href="#documents">Browse services <span>→</span></a><a class="button button-outline" href="https://wa.me/917986630948" target="_blank" rel="noopener"><span class="normal-label">Message Punjab CSC</span><span class="hover-label">WhatsApp us →</span></a><button class="button button-outline pwa-install" id="pwa-install" type="button" hidden>Install Punjab CSC <span>↓</span></button></div>
         <div class="hero-points"><span>✓ Chhajli · Sunam</span><span>✓ Service-wise checklist</span><span>✓ Open 24 hours</span></div>
         <time class="site-clock" id="site-clock" aria-live="off">Loading Punjab time…</time>
       </div>
