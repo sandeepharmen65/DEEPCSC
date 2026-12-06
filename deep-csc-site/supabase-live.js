@@ -401,6 +401,25 @@
     return result;
   }
 
+  async function notifyOwnerOfConsentedRequest(requestId) {
+    if (!account || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account before sharing request details.');
+    const id = String(requestId || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new Error('This request reference is not valid. Your request remains saved on the website.');
+    }
+    const response = await fetch(url + '/functions/v1/notify-consented-application', {
+      method: 'POST',
+      headers: { apikey: key, Authorization: 'Bearer ' + await getToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: id, consent: true }),
+      cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 503 && result.reason === 'not_configured') return { sent: false, reason: 'not_configured' };
+    if (response.status === 429) throw new Error('WhatsApp alerts are temporarily limited. Your request remains saved on the website.');
+    if (!response.ok) throw new Error(result.error || 'The WhatsApp alert could not be confirmed. Your request remains saved on the website.');
+    return result;
+  }
+
   async function listApplications() {
     if (!account) throw new Error('Sign in first to view your requests.');
     return request('/rest/v1/customer_applications?select=id,application_number,service,applicant_name,mobile,contact_email,notes,status,created_at,updated_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes,created_at)&owner_id=eq.' + encodeURIComponent(account.id) + '&order=created_at.desc');
@@ -834,6 +853,7 @@
     exportMyData,
     createMyDocumentLink,
     notifyOwnerOfNewCustomer,
+    notifyOwnerOfConsentedRequest,
     listApplications,
     downloadCustomerDocument,
     deleteApplicationFiles,
