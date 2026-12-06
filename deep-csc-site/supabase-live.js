@@ -4,6 +4,19 @@
   const bucket = 'deep-csc-private-documents';
   const OWNER_EMAILS = new Set(['sandeepharmen@gmail.com']);
   const isOwnerEmail = email => OWNER_EMAILS.has(String(email || '').trim().toLowerCase());
+  const authRedirectTo = query => {
+    const allowedOrigins = new Set([
+      'https://deepcsc.dpdns.org',
+      'https://deepcsc.vercel.app',
+      'https://deepcsc-gh6ima15p-deepcsc.vercel.app',
+      'http://localhost:5173',
+      'http://127.0.0.1:5173'
+    ]);
+    const origin = allowedOrigins.has(window.location.origin) ? window.location.origin : 'https://deepcsc.dpdns.org';
+    return origin + '/?' + query;
+  };
+  const strongPassword = password => password.length >= 12 && password.length <= 128
+    && /[A-Z]/.test(password) && /[a-z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password);
   let session = null;
   let account = null;
 
@@ -11,17 +24,23 @@
     if (!url || !key) throw new Error('Punjab CSC account service is not configured.');
   }
 
-  function setSession(value) {
+  function setSession(value, username = '') {
     session = value;
     if (!session.expires_at) session.expires_at = Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600);
     const meta = session.user && session.user.user_metadata || {};
     const phoneDigits = String(session.user && session.user.phone || '').replace(/\D/g, '');
     const authMobile = phoneDigits.length === 12 && phoneDigits.startsWith('91') ? phoneDigits.slice(2) : phoneDigits;
+    const email = String(session.user && session.user.email || '').trim().toLowerCase();
+    const isOwner = isOwnerEmail(email);
     account = session.user ? {
       id: session.user.id,
-      name: meta.full_name || 'Punjab CSC customer',
+      username: username || meta.username || '',
+      name: meta.full_name || '',
       mobile: /^[6-9][0-9]{9}$/.test(authMobile) ? authMobile : (meta.mobile || ''),
-      email: session.user.email || meta.contact_email || '',
+      // Customer login stays username-based. Show only an Auth email that has
+      // been confirmed and is not the private synthetic username-login alias.
+      email: isOwner ? email : (session.user.email_confirmed_at && !email.endsWith('@accounts.invalid') ? email : ''),
+      recoveryEmailVerified: Boolean(isOwner || (session.user.email_confirmed_at && !email.endsWith('@accounts.invalid'))),
       phoneVerified: Boolean(session.user.phone)
     } : null;
   }
@@ -47,7 +66,7 @@
       account = null;
       throw new Error('Your secure session expired. Please sign in again.');
     }
-    setSession(data);
+    setSession(data, account && account.username || '');
     return session.access_token;
   }
 
@@ -79,66 +98,70 @@
     return data;
   }
 
-  async function ensureProfile() {
+  async function getCustomerProfile() {
     if (!account || !session) throw new Error('Sign in first to continue.');
-    // The owner account is authorized by its verified email and aal2 MFA claim;
-    // it is not a customer profile and must not be blocked for lacking a mobile field.
-    if (isOwnerEmail(account.email)) return;
-    if (!/^[6-9][0-9]{9}$/.test(account.mobile)) throw new Error('Your profile needs a WhatsApp mobile number. Register with your name and 10-digit mobile.');
-    await request('/rest/v1/customer_profiles?on_conflict=user_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: {
-        user_id: account.id,
-        full_name: account.name,
-        mobile: account.mobile
-      }
-    });
+    if (isOwnerEmail(account.email)) return null;
+    const rows = await request('/rest/v1/customer_profiles?select=user_id,full_name,mobile,created_at,updated_at&user_id=eq.' + encodeURIComponent(account.id) + '&limit=1');
+    const profile = Array.isArray(rows) ? rows[0] || null : null;
+    if (profile) {
+      account.name = profile.full_name;
+      account.mobile = profile.mobile;
+    }
+    return profile;
   }
 
-  async function updateCustomerProfile(input) {
-    if (!account || !session) throw new Error('Sign in first to edit your profile.');
-    if (isOwnerEmail(account.email)) throw new Error('Owner account details are managed separately from customer profiles.');
+  async function saveCustomerProfile(input) {
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with a customer account to edit this profile.');
     const fullName = String(input.fullName || '').trim();
     const mobile = String(input.mobile || '').replace(/\D/g, '');
-    const email = String(input.email || '').trim().toLowerCase();
-    if (fullName.length < 2 || fullName.length > 120) throw new Error('Enter a name between 2 and 120 characters.');
-    if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit Indian mobile number.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error('Enter a valid email address.');
-
-    const emailChanged = email !== String(account.email || '').toLowerCase();
-    const updatedUser = await request('/auth/v1/user', {
-      method: 'PUT',
-      body: {
-        ...(emailChanged ? { email } : {}),
-        data: { full_name: fullName, mobile }
-      }
-    });
-    await request('/rest/v1/customer_profiles?user_id=eq.' + encodeURIComponent(account.id), {
-      method: 'PATCH',
+    if (fullName.length < 2 || fullName.length > 120) throw new Error('Enter your full name (2–120 characters).');
+    if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit WhatsApp number.');
+    const existing = await getCustomerProfile();
+    const path = existing
+      ? '/rest/v1/customer_profiles?user_id=eq.' + encodeURIComponent(account.id)
+      : '/rest/v1/customer_profiles';
+    await request(path, {
+      method: existing ? 'PATCH' : 'POST',
       headers: { Prefer: 'return=minimal' },
-      body: { full_name: fullName, mobile, updated_at: new Date().toISOString() }
+      // updated_at is set by the database trigger; customers intentionally do
+      // not receive direct write permission for that audit column.
+      body: existing ? { full_name: fullName, mobile }
+        : { user_id: account.id, full_name: fullName, mobile }
     });
-    setSession({ ...session, user: updatedUser || session.user });
-    return {
-      emailChangeRequested: emailChanged,
-      emailChangePending: emailChanged && String((updatedUser || {}).email || '').toLowerCase() !== email
-    };
+    account.name = fullName;
+    account.mobile = mobile;
+    if (!existing) notifyOwnerOfNewCustomer().catch(() => {});
+    return { user_id: account.id, full_name: fullName, mobile };
   }
 
   async function auth(mode, payload) {
     requireConfig();
+    const isOwner = mode === 'owner-login';
     const isSignup = mode === 'register';
-    if (isSignup) {
-      if (!payload.email || !payload.name || !payload.mobile) throw new Error('Enter your name, WhatsApp mobile number and email address.');
-      if (!/^[6-9][0-9]{9}$/.test(payload.mobile)) throw new Error('Enter a valid 10-digit WhatsApp mobile number.');
+    if (!isOwner) {
+      const username = String(payload.username || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username must be 3–24 characters using English letters, numbers or underscore.');
+      if (!payload.password) throw new Error('Enter your password.');
+      if (isSignup && (String(payload.password).length < 12 || !/[A-Z]/.test(payload.password) || !/[a-z]/.test(payload.password) || !/[0-9]/.test(payload.password) || !/[^A-Za-z0-9]/.test(payload.password))) {
+        throw new Error('Use at least 12 characters with uppercase and lowercase letters, a number and a symbol.');
+      }
+      const response = await fetch(url + '/functions/v1/customer-auth', {
+        method: 'POST',
+        headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: isSignup ? 'register' : 'login', username, password: payload.password }),
+        cache: 'no-store'
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.session || !result.session.access_token) {
+        throw new Error(result.error || (response.status === 429 ? 'Too many attempts. Wait a few minutes and try again.' : 'Username or password is incorrect.'));
+      }
+      setSession(result.session, result.username || username);
+      return { status: 'signed_in', created: isSignup, account };
     }
-    const endpoint = isSignup
-      ? '/auth/v1/signup'
-      : '/auth/v1/token?grant_type=password';
-    const body = isSignup
-      ? { email: payload.email, password: payload.password, data: { full_name: payload.name, mobile: payload.mobile } }
-      : { email: payload.email, password: payload.password };
+    const email = String(payload.email || '').trim().toLowerCase();
+    if (isSignup || !isOwnerEmail(email) || !payload.password) throw new Error('Enter the verified Punjab CSC owner email and password.');
+    const endpoint = '/auth/v1/token?grant_type=password';
+    const body = { email, password: payload.password };
     const response = await fetch(url + endpoint, {
       method: 'POST',
       headers: { apikey: key, 'Content-Type': 'application/json' },
@@ -148,43 +171,78 @@
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const message = data.msg || data.message || data.error_description || data.error;
-      if (String(message).toLowerCase().includes('email not confirmed')) throw new Error('This email still needs confirmation in Supabase Auth. Disable Confirm email to allow email-and-password sign-up without a customer code.');
-      if (data.code === 'invalid_credentials' || String(message).toLowerCase().includes('invalid login credentials')) throw new Error('The email or password does not match. Check both and try again.');
-      throw new Error(message || (isSignup ? 'Could not create the account. Check the details and try again.' : 'Sign-in failed. Check your verified email and password.'));
+      if (data.code === 'invalid_credentials' || String(message).toLowerCase().includes('invalid login credentials')) throw new Error('The owner email or password does not match.');
+      throw new Error(message || 'Owner sign-in failed. Check the email and password.');
     }
-    if (!data.access_token) throw new Error('Sign-up did not return a session. Check that Supabase Confirm email is disabled for password-only customer accounts.');
+    if (!data.access_token) throw new Error('Owner sign-in did not return a secure session.');
     setSession(data);
-    await ensureProfile();
-    if (isSignup) notifyOwnerOfNewCustomer().catch(() => {});
     return { status: 'signed_in', account };
   }
 
-  async function requestPasswordRecovery(email) {
+  async function requestRecoveryEmailVerification(email, currentPassword) {
+    requireConfig();
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in to a customer account before changing its recovery email.');
+    const address = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) throw new Error('Enter a valid recovery email address.');
+    if (!String(currentPassword || '')) throw new Error('Enter your current password to verify this change.');
+    const currentAuthEmail = String(session.user && session.user.email || '').trim().toLowerCase();
+    if (!account.recoveryEmailVerified || !currentAuthEmail || currentAuthEmail.endsWith('@accounts.invalid')) {
+      throw new Error('This account has no verified current inbox. Security requires confirmation at both the current and new email addresses, so a recovery email cannot be added to this username-only account yet. Contact Punjab CSC for account recovery.');
+    }
+    if (address === String(account.email || '').toLowerCase() && account.recoveryEmailVerified) return { status: 'already_verified' };
+    const username = account.username;
+    await auth('login', { username, password: currentPassword });
+    const redirectTo = authRedirectTo('email-verified=1');
+    const updatedUser = await request('/auth/v1/user?redirect_to=' + encodeURIComponent(redirectTo), {
+      method: 'PUT',
+      body: { email: address }
+    });
+    setSession({ ...session, user: updatedUser || session.user }, username);
+    return { status: 'verification_links_requested' };
+  }
+
+  async function requestPasswordRecovery(username, email) {
     requireConfig();
     const address = String(email || '').trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new Error('Enter the email address on your customer account.');
-    const redirectTo = window.location.origin + window.location.pathname + '?password-reset=1';
-    const response = await fetch(url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectTo), {
+    const normalizedUsername = String(username || '').trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,24}$/.test(normalizedUsername)) throw new Error('Enter the username on your customer account.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) throw new Error('Enter your verified recovery email address.');
+    const response = await fetch(url + '/functions/v1/customer-auth', {
       method: 'POST',
       headers: { apikey: key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: address }),
+      body: JSON.stringify({ mode: 'recover', username: normalizedUsername, email: address }),
       cache: 'no-store'
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const message = data.msg || data.message || data.error_description || data.error;
-      if (data.code === 'over_email_send_rate_limit') throw new Error(message || 'Please wait before requesting another reset link.');
-      throw new Error(message || 'Could not send a reset link. Try again shortly.');
+      if (response.status === 429) throw new Error('Too many reset requests. Wait a while and try again.');
+      throw new Error(message || 'Could not start password recovery. Try again shortly.');
     }
     return { status: 'reset_link_requested' };
   }
+
+  async function changeCustomerPassword(currentPassword, password) {
+    requireConfig();
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in to a customer account before changing its password.');
+    const nextPassword = String(password || '');
+    if (!String(currentPassword || '')) throw new Error('Enter your current password.');
+    if (!strongPassword(nextPassword)) throw new Error('Use 12+ characters with uppercase and lowercase letters, a number and a symbol.');
+    const username = account.username;
+    await auth('login', { username, password: currentPassword });
+    const updatedUser = await request('/auth/v1/user', {
+      method: 'PUT',
+      body: { password: nextPassword, current_password: currentPassword }
+    });
+    setSession({ ...session, user: updatedUser || session.user }, username);
+    return { status: 'password_updated' };
+  }
+
   async function updatePassword(password) {
     requireConfig();
     const nextPassword = String(password || '');
     if (!session || !session.access_token) throw new Error('Open the password reset link from your email before choosing a new password.');
-    if (nextPassword.length < 12 || !/[A-Z]/.test(nextPassword) || !/[a-z]/.test(nextPassword) || !/[0-9]/.test(nextPassword)) {
-      throw new Error('Use at least 12 characters with uppercase, lowercase and a number.');
-    }
+    if (!strongPassword(nextPassword)) throw new Error('Use 12+ characters with uppercase and lowercase letters, a number and a symbol.');
     const response = await fetch(url + '/auth/v1/user', {
       method: 'PUT',
       headers: { apikey: key, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
@@ -196,38 +254,39 @@
       const message = data.msg || data.message || data.error_description || data.error;
       throw new Error(message || 'Could not update the password. Request a new reset link and try again.');
     }
+    setSession({ ...session, user: data || session.user }, account && account.username || '');
     return { status: 'password_updated' };
   }
 
   async function initialize() {
     requireConfig();
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-    const passwordRecovery = params.get('type') === 'recovery' || new URLSearchParams(window.location.search).get('password-reset') === '1';
+    const queryParams = new URLSearchParams(window.location.search);
+    const passwordRecovery = params.get('type') === 'recovery' || queryParams.get('password-reset') === '1';
+    const emailVerified = params.get('type') === 'email_change' || queryParams.get('email-verified') === '1';
     const accessToken = params.get('access_token');
     const refreshToken = params.get('refresh_token');
-    if (!accessToken || !refreshToken) return { passwordRecovery: false };
+    if (!accessToken || !refreshToken) return { passwordRecovery: false, emailVerified: false, recoveryLinkInvalid: passwordRecovery };
     const response = await fetch(url + '/auth/v1/user', {
       headers: { apikey: key, Authorization: 'Bearer ' + accessToken },
       cache: 'no-store'
     });
     const user = await response.json().catch(() => null);
-    if (!response.ok || !user || !user.id) return { passwordRecovery: false };
+    if (!response.ok || !user || !user.id) return { passwordRecovery: false, emailVerified: false, recoveryLinkInvalid: passwordRecovery };
     setSession({
       access_token: accessToken,
       refresh_token: refreshToken,
       expires_in: Number(params.get('expires_in') || 3600),
       user
     });
-    history.replaceState(null, '', window.location.pathname + window.location.search);
-    if (!passwordRecovery) {
-      await ensureProfile();
-      notifyOwnerOfNewCustomer().catch(() => {});
-    }
-    return { passwordRecovery };
+    history.replaceState(null, '', window.location.pathname);
+    if (!passwordRecovery) await getCustomerProfile();
+    return { passwordRecovery, emailVerified };
   }
 
   async function createApplication(input) {
-    await ensureProfile();
+    const profile = await getCustomerProfile();
+    if (!profile) throw new Error('Create your customer profile before submitting an application.');
     const applicantName = String(input.name || '').trim();
     const mobile = String(input.mobile || '').replace(/\D/g, '');
     const service = String(input.service || '').trim();
@@ -296,7 +355,36 @@
       await deleteApplication(application.id).catch(() => {});
       throw new Error('The request was not saved because a private file could not be uploaded. Please try again or visit Punjab CSC.');
     }
-    return { id: application.id.slice(0, 8).toUpperCase(), requestId: application.id, stored, storageError };
+    return { id: application.id.slice(0, 8).toUpperCase(), applicationNumber: application.application_number || ('PSC-' + application.id.replace(/-/g, '').toUpperCase()), requestId: application.id, stored, storageError };
+  }
+
+  async function createOwnerApplication(input) {
+    requireOwnerAal2();
+    const applicantName = String(input.name || '').trim();
+    const mobile = String(input.mobile || '').replace(/\D/g, '');
+    const service = String(input.service || '').trim();
+    const email = String(input.email || '').trim();
+    const notes = String(input.notes || '').trim();
+    if (!applicantName || applicantName.length > 100) throw new Error('Enter a customer name up to 100 characters.');
+    if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit Indian mobile number.');
+    if (!service || service.length > 160) throw new Error('Choose a service up to 160 characters.');
+    if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new Error('Enter a valid email address.');
+    if (notes.length > 8000) throw new Error('Request details must be 8,000 characters or fewer.');
+    const result = await request('/rest/v1/customer_applications', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: {
+        owner_id: account.id,
+        service,
+        applicant_name: applicantName,
+        mobile,
+        contact_email: email,
+        notes: ['Owner-only walk-in entry; not linked to a customer portal account.', notes].filter(Boolean).join('\n')
+      }
+    });
+    const application = Array.isArray(result) ? result[0] : result;
+    if (!application?.id) throw new Error('Walk-in request could not be saved.');
+    return { requestId: application.id, applicationNumber: application.application_number || ('PSC-' + application.id.replace(/-/g, '').toUpperCase()) };
   }
 
   async function notifyOwnerOfNewCustomer() {
@@ -315,7 +403,27 @@
 
   async function listApplications() {
     if (!account) throw new Error('Sign in first to view your requests.');
-    return request('/rest/v1/customer_applications?select=id,service,applicant_name,mobile,contact_email,notes,status,created_at,updated_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes,created_at)&owner_id=eq.' + encodeURIComponent(account.id) + '&order=created_at.desc');
+    return request('/rest/v1/customer_applications?select=id,application_number,service,applicant_name,mobile,contact_email,notes,status,created_at,updated_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes,created_at)&owner_id=eq.' + encodeURIComponent(account.id) + '&order=created_at.desc');
+  }
+
+  async function exportMyData() {
+    const profile = await getCustomerProfile();
+    if (!profile) throw new Error('Create your customer profile before exporting your data.');
+    const applications = await listApplications();
+    return { username: account.username, profile, applications };
+  }
+
+  async function createMyDocumentLink(objectPath) {
+    const path = String(objectPath || '');
+    if (!account || !path.startsWith(account.id + '/')) throw new Error('This file does not belong to your signed-in account.');
+    const segments = path.split('/');
+    if (segments.length !== 3 || segments.some(part => !part || part === '.' || part === '..')) throw new Error('This document path is not valid.');
+    const encodedPath = segments.map(encodeURIComponent).join('/');
+    const result = await request('/storage/v1/object/sign/' + bucket + '/' + encodedPath, {
+      method: 'POST', body: { expiresIn: 60 }
+    });
+    if (!result.signedURL) throw new Error('Could not create a private download link.');
+    return result.signedURL.startsWith('http') ? result.signedURL : url + result.signedURL;
   }
 
   async function downloadCustomerDocument(objectPath) {
@@ -407,7 +515,7 @@
     if (!account || !isOwnerEmail(account.email) || tokenClaims().aal !== 'aal2') {
       throw new Error('Owner applications require the Punjab CSC owner account and Google Authenticator verification.');
     }
-    return request('/rest/v1/customer_applications?select=id,service,applicant_name,mobile,contact_email,notes,status,created_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes)&order=created_at.desc');
+    return request('/rest/v1/customer_applications?select=id,application_number,service,applicant_name,mobile,contact_email,notes,status,created_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes)&order=created_at.desc');
   }
 
   async function listPublicOffers() {
@@ -713,12 +821,18 @@
 
   window.DeepCSCBackend = Object.freeze({
     auth,
-    updateCustomerProfile,
+    getCustomerProfile,
+    saveCustomerProfile,
+    requestRecoveryEmailVerification,
     requestPasswordRecovery,
+    changeCustomerPassword,
     updatePassword,
     initialize,
     getAccount: () => account,
     createApplication,
+    createOwnerApplication,
+    exportMyData,
+    createMyDocumentLink,
     notifyOwnerOfNewCustomer,
     listApplications,
     downloadCustomerDocument,

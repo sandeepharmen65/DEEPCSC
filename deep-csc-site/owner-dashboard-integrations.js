@@ -514,15 +514,13 @@
       const paymentIntro = root.querySelector('.owner-payment-section .password-note');
       if (paymentIntro) paymentIntro.textContent = 'Provider and accepted-method preferences sync to the owner database. No gateway credentials are collected here; checkout remains disabled until a secure server integration is configured.';
       const paymentForm = root.querySelector('.owner-payment-form');
+      const methodGroup = paymentForm?.querySelector('.owner-payment-methods');
+      const clearMethodError = () => { if (!methodGroup) return; methodGroup.classList.remove('field-validation-invalid'); methodGroup.querySelector(':scope > .field-validation-error')?.remove(); };
+      paymentForm?.querySelectorAll('input[name="methods"]').forEach(input => input.addEventListener('change', () => { if (paymentForm.querySelector('input[name="methods"]:checked')) clearMethodError(); }));
       const loadSettings = async () => {
         try {
           const saved = await backend.getOwnerSettings();
-          if (!saved || typeof saved !== 'object') {
-            const localDraft = (() => { try { return JSON.parse(localStorage.getItem('punjab-csc-owner-settings-v1') || 'null'); } catch { return null; } })();
-            const note = settingsForm.querySelector('.owner-settings-saved');
-            if (note && localDraft) note.textContent = 'Showing this browser’s older draft. Save settings to sync them to your owner account.';
-            return {};
-          }
+          if (!saved || typeof saved !== 'object') return {};
           for (const field of ['centerName','cscId','address','mobile','email','receiptNote','logoUrl','welcomeTemplate','completedTemplate','followupTemplate','paymentTemplate','upiId']) {
             if (settingsForm.elements[field] && typeof saved[field] === 'string') settingsForm.elements[field].value = saved[field];
           }
@@ -596,7 +594,8 @@
         event.preventDefault();
         const data = new FormData(paymentForm), provider = String(data.get('provider') || ''), methods = data.getAll('methods').map(String);
         const note = paymentForm.querySelector('.owner-payment-saved');
-        if (!provider || !methods.length) { note.textContent = 'Choose a provider and at least one planned payment method.'; return; }
+        if (!provider || !methods.length) { if (!methods.length && methodGroup) { methodGroup.classList.add('field-validation-invalid'); let error = methodGroup.querySelector(':scope > .field-validation-error'); if (!error) { error = el('small', 'field-validation-error', 'Choose at least one planned payment method.'); error.setAttribute('role', 'alert'); methodGroup.append(error); } } note.textContent = 'Choose a provider and at least one planned payment method.'; return; }
+        clearMethodError();
         const button = paymentForm.querySelector('button[type="submit"]'); button.disabled = true;
         try {
           const saved = (await backend.getOwnerSettings().catch(() => null)) || {};

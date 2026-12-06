@@ -2,3 +2,6 @@ project_id = "ntipueilqrcmpekpazhf"
 
 [functions.notify-new-website-customer]
 verify_jwt = true
+
+[functions.customer-auth]
+verify_jwt = false
