@@ -424,6 +424,13 @@ body.auth-locked{overflow:hidden}body.auth-locked #modal .modal-close{display:no
 @media(max-width:600px){.csc-chat-widget{left:14px;bottom:14px}.csc-chat-launch{width:60px;height:60px;min-height:60px;justify-content:center;padding:7px;border-radius:50%}.csc-chat-launch .csc-chat-mark{width:44px;height:44px;flex-basis:44px}.csc-chat-launch-copy,.csc-chat-launch-icon{display:none}.csc-chat-panel{left:0;bottom:72px;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 108px));min-height:340px}}
 @media(prefers-reduced-motion:reduce){.csc-chat-launch,.csc-chat-panel{animation:none;transition:none}}
 
+/* Keep the chatbot above the cookie choice and give its open panel the full viewport. */
+.csc-chat-widget{z-index:80}
+.cookie-banner:not([hidden])~.csc-chat-widget{bottom:calc(var(--csc-cookie-height,0px) + 38px)}
+.cookie-banner:not([hidden])~.csc-chat-widget .csc-chat-panel{position:fixed;left:22px;bottom:16px;height:min(620px,calc(100dvh - 32px));min-height:min(390px,calc(100dvh - 32px))}
+@media(max-width:680px){.cookie-banner:not([hidden])~.csc-chat-widget{bottom:calc(var(--csc-cookie-height,0px) + 100px + env(safe-area-inset-bottom))}.cookie-banner:not([hidden])~.csc-chat-widget .csc-chat-panel{left:14px;bottom:12px;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 24px));min-height:min(340px,calc(100dvh - 24px))}}
+@media(max-width:680px){.csc-chat-widget{left:14px;bottom:72px}.csc-chat-launch{width:auto;min-width:174px;height:56px;min-height:56px;justify-content:flex-start;padding:6px 13px 6px 7px;border-radius:30px}.csc-chat-launch .csc-chat-mark{width:42px;height:42px;flex-basis:42px}.csc-chat-launch-copy{display:grid}.csc-chat-launch-copy strong{font-size:11px}.csc-chat-launch-copy small,.csc-chat-launch-icon{display:none}.csc-chat-panel{bottom:64px;height:min(590px,calc(100dvh - 160px));min-height:min(340px,calc(100dvh - 160px))}}
+
 /* Optional customer-approved WhatsApp summary */
 #modal.whatsapp-consent-dialog[open]{width:min(540px,calc(100% - 24px));max-height:min(88vh,760px);padding:24px;background:#f8fbfa}
 #modal.whatsapp-consent-dialog .modal-close{display:grid;place-items:center;position:absolute;top:12px;right:12px;float:none;margin:0;background:#e7f1ee;color:#17423e}

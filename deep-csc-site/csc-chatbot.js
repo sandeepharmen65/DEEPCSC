@@ -7,6 +7,17 @@
   const input = document.querySelector('#csc-chat-input');
   const language = document.querySelector('#language');
   if (!launch || !panel || !messages || !quick || !form || !input) return;
+  const cookieBanner = document.querySelector('#cookie-banner');
+  const widget = launch.closest('.csc-chat-widget');
+  const updateCookieOffset = () => {
+    const height = cookieBanner && !cookieBanner.hidden ? Math.ceil(cookieBanner.getBoundingClientRect().height) : 0;
+    widget?.style.setProperty('--csc-cookie-height', `${height}px`);
+  };
+  updateCookieOffset();
+  if (cookieBanner && widget) {
+    new MutationObserver(updateCookieOffset).observe(cookieBanner, { attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', updateCookieOffset, { passive: true });
+  }
 
   const copy = {
     en: {
