@@ -148,7 +148,7 @@ set search_path = ''
 as $function$
 declare
   attempts integer;
-  current_time timestamptz := pg_catalog.clock_timestamp();
+  v_now timestamptz := pg_catalog.clock_timestamp();
 begin
   if p_bucket_hash !~ '^[a-f0-9]{64}$'
      or p_limit < 1 or p_limit > 500
@@ -156,16 +156,16 @@ begin
     return false;
   end if;
   delete from public.customer_auth_rate_limits
-  where window_started_at < current_time - interval '1 day';
+  where window_started_at < v_now - interval '1 day';
   insert into public.customer_auth_rate_limits as limits
     (bucket_hash, window_started_at, attempt_count)
-  values (p_bucket_hash, current_time, 1)
+  values (p_bucket_hash, v_now, 1)
   on conflict (bucket_hash) do update
     set window_started_at = case
-          when limits.window_started_at <= current_time - pg_catalog.make_interval(secs => p_window_seconds)
-            then current_time else limits.window_started_at end,
+          when limits.window_started_at <= v_now - pg_catalog.make_interval(secs => p_window_seconds)
+            then v_now else limits.window_started_at end,
         attempt_count = case
-          when limits.window_started_at <= current_time - pg_catalog.make_interval(secs => p_window_seconds)
+          when limits.window_started_at <= v_now - pg_catalog.make_interval(secs => p_window_seconds)
             then 1 else limits.attempt_count + 1 end
   returning attempt_count into attempts;
   return attempts <= p_limit;
