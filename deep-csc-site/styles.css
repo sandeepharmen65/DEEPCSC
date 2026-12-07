@@ -468,3 +468,60 @@ body.auth-locked{overflow:hidden}body.auth-locked #modal .modal-close{display:no
 .whatsapp-consent-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .whatsapp-consent-actions button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:520px){#modal.whatsapp-consent-dialog[open]{padding:20px 16px}.whatsapp-consent-actions{display:grid;grid-template-columns:1fr}.whatsapp-consent-actions .button{width:100%;justify-content:center}}
+/* Doorstep service layout adapted for Punjab CSC from the supplied reference video. */
+#booking{scroll-margin-top:88px}
+.doorstep.booking{display:block;padding:clamp(34px,6vw,78px) clamp(18px,6vw,88px);background:linear-gradient(180deg,#f4f8f5 0%,#fff 58%,#f5f8f6 100%);color:var(--ink)}
+.doorstep-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);align-items:center;gap:36px;max-width:1160px;margin:0 auto;padding:clamp(28px,5vw,58px);overflow:hidden;border:1px solid #dce9e2;border-radius:26px;background:linear-gradient(115deg,#fff 0%,#f8fbf8 58%,#e8f4ed 100%);box-shadow:0 22px 60px #153a2d0d}
+.doorstep .booking-copy{position:relative;z-index:1;max-width:620px}
+.doorstep .booking-copy .eyebrow{color:#23745c}
+.doorstep .booking-copy h2{max-width:570px;color:#123a35;font:800 clamp(36px,5.2vw,62px)/1.02 Outfit,Arial,sans-serif;letter-spacing:-1.7px}
+.doorstep .booking-copy>p{max-width:580px;margin:18px 0 0;color:#5a7470;font-size:15px;line-height:1.75}
+.doorstep-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:25px}
+.doorstep-actions .button{min-height:48px}
+.doorstep-local-note{display:inline-flex;align-items:center;gap:7px;color:#56746c;font-size:11px;font-weight:800}
+.doorstep-local-note>span{color:#0a806b;font-size:18px}
+.doorstep-hero-card{position:relative;display:flex;min-height:280px;flex-direction:column;justify-content:center;gap:12px;padding:34px;border:1px solid #2e7969;border-radius:22px;background:radial-gradient(circle at 85% 10%,#2aa58a 0,#0d6456 32%,#0b3934 78%);color:white;box-shadow:0 20px 34px #0a504022;transform:perspective(900px) rotateY(-4deg) rotateX(2deg);transform-style:preserve-3d}
+.doorstep-house-icon{position:relative;z-index:1;display:grid;width:48px;height:48px;place-items:center;border:1px solid #b8ebd66e;border-radius:15px;background:#ffffff12;color:#d3f16b;font-size:33px}
+.doorstep-card-kicker{position:relative;z-index:1;color:#b7dec9;font-size:9px;font-weight:900;letter-spacing:1.35px}
+.doorstep-hero-card>strong{position:relative;z-index:1;font:800 clamp(28px,3vw,38px)/1.05 Outfit,Arial,sans-serif;letter-spacing:-.8px}
+.doorstep-card-location{position:relative;z-index:1;color:#c4dfd1;font-size:11px}
+.doorstep-card-orbit{position:absolute;right:-28px;top:-38px;width:210px;height:210px;border:1px solid #d1f8df3b;border-radius:50%;transform:translateZ(20px)}
+.doorstep-orbit-two{right:17px;top:17px;width:130px;height:130px;border-color:#d1f8df25}
+.doorstep-process,.doorstep-booking-layout{max-width:1160px;margin:48px auto 0}
+.doorstep-section-heading>span,.doorstep-detail-kicker{color:#278067;font-size:9px;font-weight:900;letter-spacing:1.2px}
+.doorstep-section-heading h3{margin:8px 0 0;color:#193d38;font:700 clamp(23px,3vw,32px)/1.15 Outfit,Arial,sans-serif;letter-spacing:-.4px}
+.doorstep-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:20px 0 0;padding:0;list-style:none}
+.doorstep-steps li{position:relative;min-height:196px;padding:20px;border:1px solid #dfeae4;border-radius:15px;background:#fff;box-shadow:0 12px 32px #173e3009;transition:transform .18s,box-shadow .18s}
+.doorstep-steps li:hover{transform:translateY(-3px);box-shadow:0 18px 36px #173e3015}
+.doorstep-step-number{position:absolute;top:15px;right:16px;color:#a8c8b7;font-size:10px;font-weight:900;letter-spacing:1px}
+.doorstep-step-icon{display:grid;width:39px;height:39px;place-items:center;border-radius:12px;background:#eaf5ec;color:#167a60;font-size:19px}
+.doorstep-steps h4{margin:16px 0 6px;color:#183f38;font:700 15px Outfit,Arial,sans-serif}
+.doorstep-steps p{margin:0;color:#657b73;font-size:11px;line-height:1.6}
+.doorstep-booking-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(340px,1.15fr);align-items:start;gap:22px;margin-top:42px}
+.doorstep-details{display:grid;gap:14px}
+.doorstep-fee-card,.doorstep-time-card{padding:22px;border:1px solid #dce9e2;border-radius:15px;background:#fff;box-shadow:0 12px 32px #173e3009}
+.doorstep-fee-card>strong{display:flex;justify-content:space-between;gap:12px;margin-top:17px;padding-bottom:12px;border-bottom:1px solid #edf2ee;color:#2e5047;font-size:13px}
+.doorstep-fee-card>strong b{color:#087b5e}
+.doorstep-fee-card>p,.doorstep-time-card p{margin:13px 0 0;color:#687e75;font-size:10px;line-height:1.65}
+.doorstep-time-card{display:flex;align-items:flex-start;gap:13px}
+.doorstep-detail-icon{display:grid;flex:0 0 38px;width:38px;height:38px;place-items:center;border-radius:12px;background:#edf5e9;color:#167a60;font-size:20px}
+.doorstep-time-card h4{margin:1px 0 0;color:#183f38;font:700 14px Outfit,Arial,sans-serif}
+.doorstep-time-card p{margin-top:7px}
+.doorstep-services{padding:20px;border:1px solid #dce9e2;border-radius:15px;background:#f9fcf9}
+.doorstep-services .doorstep-section-heading h3{font-size:20px}
+.doorstep-services ul{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin:16px 0 0;padding:0;list-style:none}
+.doorstep-services li{position:relative;padding-left:16px;color:#526d64;font-size:10px;line-height:1.5}
+.doorstep-services li:before{position:absolute;left:0;top:0;color:#138366;content:'✓';font-weight:900}
+.doorstep-independent{margin:0;padding:0 3px;color:#788a82;font-size:9px;line-height:1.55}
+.doorstep .booking-form{gap:12px;padding:clamp(20px,3vw,30px);border-color:#dce9e2;border-radius:17px;scroll-margin-top:95px}
+.booking-form-heading{margin-bottom:4px}
+.booking-form-heading h3{margin:7px 0 4px;color:#173e38;font-size:25px}
+.booking-form-heading p{margin:0;color:#688078;font-size:10px;line-height:1.5}
+.doorstep .booking-form label{gap:7px;color:#405e55;font-size:10px}
+.doorstep .booking-form input,.doorstep .booking-form select,.doorstep .booking-form output{min-height:42px;border-color:#d5e3dc;border-radius:9px;font-size:11px}
+.doorstep .booking-form .form-consent{grid-template-columns:16px minmax(0,1fr);align-items:start;gap:9px;color:#627a70;font-size:9px;line-height:1.6}
+.doorstep .booking-form .form-consent input{width:15px;min-height:15px;margin:2px 0;accent-color:#087b5e}
+.doorstep .booking-form .send-button{min-height:48px;justify-self:start}
+@media(max-width:900px){.doorstep-hero{grid-template-columns:minmax(0,1fr) minmax(220px,.72fr);gap:22px;padding:30px}.doorstep-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.doorstep-booking-layout{grid-template-columns:minmax(0,.9fr) minmax(320px,1.1fr)}}
+@media(max-width:680px){.doorstep.booking{padding:32px 17px 60px}.doorstep-hero{grid-template-columns:1fr;padding:25px 21px;border-radius:19px}.doorstep .booking-copy h2{font-size:clamp(34px,9vw,48px)}.doorstep .booking-copy>p{font-size:13px}.doorstep-hero-card{min-height:215px;transform:none}.doorstep-process,.doorstep-booking-layout{margin-top:34px}.doorstep-booking-layout{grid-template-columns:1fr}.doorstep-steps li{min-height:170px}.doorstep .booking-form{padding:21px}}
+@media(max-width:430px){.doorstep-steps{grid-template-columns:1fr 1fr;gap:9px}.doorstep-steps li{min-height:178px;padding:15px}.doorstep-services ul{grid-template-columns:1fr}.doorstep-actions{align-items:flex-start;flex-direction:column;gap:12px}.doorstep-actions .button{width:100%}.doorstep-independent{font-size:9px}}

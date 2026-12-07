@@ -98,9 +98,44 @@
       <div class="steps-grid"><article><b>01</b><h3>Choose a service</h3><p>Open its own checklist and required upload fields.</p></article><article><b>02</b><h3>Upload privately</h3><p>Consent to store JPG/PNG/PDF copies in your private account.</p></article><article><b>03</b><h3>Confirm the amount</h3><p>We check the portal charge and Punjab CSC service fee with you.</p></article><article><b>04</b><h3>Confirm payment</h3><p>Punjab CSC confirms the final fee and available payment method directly. Online checkout is not active.</p></article></div>
     </section>
 
-    <section class="section booking" id="booking">
-      <div class="booking-copy"><div class="eyebrow">CHHAJLI HOME VISIT <i></i></div><h2>Punjab CSC can come to you.</h2><p>Home visits within 10 km of Chhajli are free. Beyond 10 km, the travel charge is ₹20 per additional kilometre. Choose the weekday, date and time that suit you. Your address and booking request are saved securely on this website; Punjab CSC reviews and confirms the visit later.</p><div class="distance-note">First 10 km <span>FREE</span><i></i> Extra distance <span>₹20 / km</span></div></div>
-      <form id="booking-form" class="booking-form"><h3>Request a home visit</h3><label>Your name<input name="name" autocomplete="name" required placeholder="Full name"></label><label>Contact mobile number<input name="mobile" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="10-digit mobile number"></label><label>Service<select name="service" required><option value="">Choose a service</option><option>Identity card / Aadhaar / PAN</option><option>Certificate application</option><option>Passport / Driving Licence</option><option>Pension / Welfare Scheme</option><option>Jobs / Admission / ITR</option><option>Bill payment / Print / Scan</option><option>Other enquiry</option></select></label><label>Home address and landmark<input name="address" required autocomplete="street-address" placeholder="Village, street, nearby landmark"></label><label>Preferred weekday<output id="visit-weekday" aria-live="polite">Choose a date to show weekday</output></label><label>Preferred date<input id="visit-date" name="visitDate" type="date" required></label><label>Preferred time<input id="visit-time" name="visitTime" type="time" required></label><label>Distance from Chhajli (km)<input id="distance" name="distance" type="number" min="0" step="0.1" value="0" required></label><div class="charge" id="charge">Estimated travel charge <b>₹0</b></div><label class="form-consent"><input name="consent" type="checkbox" required><span>I agree to save this home-visit request in my private Punjab CSC account under the <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="legal.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>. Address, date, time and notes stay on the website. After saving, I can separately choose to share only my name, mobile and service for WhatsApp follow-up.</span></label><button class="button button-dark send-button">Save home-visit request <span>→</span></button></form>
+    <section class="section booking doorstep" id="booking">
+      <div class="doorstep-hero">
+        <div class="booking-copy">
+          <div class="eyebrow">CHHAJLI · SUNAM · HOME VISITS <i></i></div>
+          <h2>Punjab CSC can come to you.</h2>
+          <p>Need help from home? Request a Punjab CSC visit for an application, certificate or digital service. Choose the service and a preferred date and time; we review the request and confirm the visit through your website account.</p>
+          <div class="doorstep-actions"><a class="button button-lime" href="#booking-form">Request a home visit <span aria-hidden="true">↓</span></a><span class="doorstep-local-note"><span aria-hidden="true">⌖</span> Local support from Chhajli</span></div>
+        </div>
+        <div class="doorstep-hero-card" role="group" aria-label="Punjab CSC home visit details">
+          <span class="doorstep-house-icon" aria-hidden="true">⌂</span>
+          <span class="doorstep-card-kicker">PUNJAB CSC · HOME SERVICE</span>
+          <strong>Support at<br>your doorstep.</strong>
+          <span class="doorstep-card-location">Chhajli · Sunam · Nearby areas</span>
+          <span class="doorstep-card-orbit doorstep-orbit-one" aria-hidden="true"></span>
+          <span class="doorstep-card-orbit doorstep-orbit-two" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="doorstep-process" aria-labelledby="doorstep-process-title">
+        <div class="doorstep-section-heading"><span>HOW IT WORKS</span><h3 id="doorstep-process-title">A simple doorstep visit process</h3></div>
+        <ol class="doorstep-steps">
+          <li><span class="doorstep-step-number">01</span><span class="doorstep-step-icon" aria-hidden="true">▤</span><h4>Choose a service</h4><p>Tell us what application or digital help you need.</p></li>
+          <li><span class="doorstep-step-number">02</span><span class="doorstep-step-icon" aria-hidden="true">▣</span><h4>Request a time</h4><p>Enter your address, preferred date and time.</p></li>
+          <li><span class="doorstep-step-number">03</span><span class="doorstep-step-icon" aria-hidden="true">◷</span><h4>We review it</h4><p>Punjab CSC checks the request and visit availability.</p></li>
+          <li><span class="doorstep-step-number">04</span><span class="doorstep-step-icon" aria-hidden="true">✓</span><h4>Visit is confirmed</h4><p>We confirm the time with you before the visit.</p></li>
+        </ol>
+      </div>
+
+      <div class="doorstep-booking-layout">
+        <aside class="doorstep-details" aria-label="Home visit information">
+          <article class="doorstep-fee-card"><span class="doorstep-detail-kicker">LOCAL TRAVEL ESTIMATE</span><strong><span>First 10 km</span><b>FREE</b></strong><strong><span>Beyond 10 km</span><b>₹20 / km</b></strong><p>The form estimates travel from Chhajli using the distance you enter. Any service or government fee is discussed separately before work starts.</p></article>
+          <article class="doorstep-time-card"><span class="doorstep-detail-icon" aria-hidden="true">◷</span><div><h4>Choose your preferred time</h4><p>Pick a weekday, date and time that work for you. This is a request; Punjab CSC will confirm availability through your account.</p></div></article>
+          <div class="doorstep-services"><div class="doorstep-section-heading"><span>AVAILABLE HELP</span><h3>Services for a home visit</h3></div><ul><li>Identity cards · Aadhaar · PAN</li><li>Certificates and applications</li><li>Passport and driving licence help</li><li>Pension and welfare schemes</li><li>Jobs · admissions · ITR</li><li>Bill payment · print · scan</li></ul></div>
+          <p class="doorstep-independent">Punjab CSC is an independent local assistance service, not a government department. Official eligibility, decisions and fees remain with the relevant authority.</p>
+        </aside>
+
+        <form id="booking-form" class="booking-form"><div class="booking-form-heading"><span class="doorstep-detail-kicker">ONLINE APPOINTMENT REQUEST</span><h3>Request a home visit</h3><p>Your request stays in your private Punjab CSC account.</p></div><label>Your name<input name="name" autocomplete="name" required placeholder="Full name"></label><label>Contact mobile number<input name="mobile" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="10-digit mobile number"></label><label>Service<select name="service" required><option value="">Choose a service</option><option>Identity card / Aadhaar / PAN</option><option>Certificate application</option><option>Passport / Driving Licence</option><option>Pension / Welfare Scheme</option><option>Jobs / Admission / ITR</option><option>Bill payment / Print / Scan</option><option>Other enquiry</option></select></label><label>Home address and landmark<input name="address" required autocomplete="street-address" placeholder="Village, street, nearby landmark"></label><label>Preferred weekday<output id="visit-weekday" aria-live="polite">Choose a date to show weekday</output></label><label>Preferred date<input id="visit-date" name="visitDate" type="date" required></label><label>Preferred time<input id="visit-time" name="visitTime" type="time" required></label><label>Distance from Chhajli (km)<input id="distance" name="distance" type="number" min="0" step="0.1" value="0" required></label><div class="charge" id="charge">Estimated travel charge <b>₹0</b></div><label class="form-consent"><input name="consent" type="checkbox" required><span>I agree to save this home-visit request in my private Punjab CSC account under the <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="legal.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>. Address, date, time and notes stay on the website. After saving, I can separately choose to share only my name, mobile and service for WhatsApp follow-up.</span></label><button class="button button-dark send-button">Save home-visit request <span>→</span></button></form>
+      </div>
     </section>
 
     <section class="section about-faq">
