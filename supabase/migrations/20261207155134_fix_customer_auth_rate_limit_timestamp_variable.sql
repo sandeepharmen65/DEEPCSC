@@ -49,3 +49,5 @@ grant execute on function public.consume_customer_auth_rate_limit(text, integer,
 commit;
 
 notify pgrst, 'reload schema';
+
+;

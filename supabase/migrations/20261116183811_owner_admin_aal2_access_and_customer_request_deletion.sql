@@ -51,3 +51,4 @@ create policy "owner reads private files with aal2"
 revoke update, truncate, references, trigger on public.customer_applications from anon, authenticated;
 grant update (status) on public.customer_applications to authenticated;
 revoke update, truncate, references, trigger on public.customer_documents from anon, authenticated;
+;

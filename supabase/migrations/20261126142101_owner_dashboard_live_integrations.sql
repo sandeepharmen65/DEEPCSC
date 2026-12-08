@@ -173,3 +173,5 @@ create policy "verified owner records dashboard activity" on public.owner_dashbo
   for insert to authenticated
   with check ((select private.is_punjab_csc_owner()) and owner_id = (select auth.uid()) and actor_id = (select auth.uid()));
 
+
+;

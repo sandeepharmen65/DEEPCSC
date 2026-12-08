@@ -12,3 +12,4 @@ create policy "owner reads profiles with aal2" on public.customer_profiles
     lower((select auth.jwt() ->> 'email')) = 'deepcsc06@gmail.com'
     and (select auth.jwt() ->> 'aal') = 'aal2'
   );
+;

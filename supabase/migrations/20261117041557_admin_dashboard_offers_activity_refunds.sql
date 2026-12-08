@@ -219,3 +219,4 @@ create trigger manual_refunds_activity_after_status_update
   after update of status on public.manual_refunds
   for each row when (old.status is distinct from new.status)
   execute function private.log_deepcsc_activity();
+;

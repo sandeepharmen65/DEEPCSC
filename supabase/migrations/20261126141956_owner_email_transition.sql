@@ -132,3 +132,5 @@ create policy "owner reads private files with aal2" on storage.objects
   );
 
 commit;
+
+;

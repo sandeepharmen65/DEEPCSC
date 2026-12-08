@@ -99,3 +99,4 @@ create policy "customers and verified owner read limited profiles" on public.cus
       and ((select auth.jwt()) ->> 'aal') = 'aal2'
     )
   );
+;

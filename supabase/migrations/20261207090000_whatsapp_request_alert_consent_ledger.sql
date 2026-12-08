@@ -1,7 +1,5 @@
 begin;
 
--- Store explicit per-application consent and delivery state without copying
--- customer names, phone numbers, notes, uploaded files or identity details.
 create table if not exists public.website_customer_request_alert_dispatches (
   application_id uuid primary key references public.customer_applications(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -23,4 +21,4 @@ grant all on table public.website_customer_request_alert_dispatches to service_r
 comment on table public.website_customer_request_alert_dispatches is
   'Private consent/delivery ledger for optional customer-approved WhatsApp summaries. It contains only account/request IDs, consent version and delivery timestamps/status; never stores customer contact fields, request notes or document data.';
 
-commit;
+commit;;
