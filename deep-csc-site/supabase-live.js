@@ -292,11 +292,23 @@
     const service = String(input.service || '').trim();
     const email = String(input.email || '').trim();
     const notes = String(input.notes || '').trim();
+    const location = input.location || null;
     if (!applicantName || applicantName.length > 100) throw new Error('Enter a name up to 100 characters.');
     if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit Indian mobile number.');
     if (!service || service.length > 160) throw new Error('Choose a service up to 160 characters.');
     if (email.length > 254) throw new Error('Email address is too long.');
     if (notes.length > 8000) throw new Error('Request details must be 8,000 characters or fewer.');
+    if (location) {
+      const latitude = Number(location.latitude);
+      const longitude = Number(location.longitude);
+      const accuracy = Number(location.accuracy);
+      if (service !== 'Home visit request' || location.consented !== true) throw new Error('GPS is only accepted for a home visit after your consent.');
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90
+        || !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+        || !Number.isFinite(accuracy) || accuracy <= 0 || accuracy > 20000) {
+        throw new Error('The GPS location was not valid. You can still send the address without GPS.');
+      }
+    }
     const created = await request('/rest/v1/customer_applications', {
       method: 'POST',
       headers: { Prefer: 'return=representation' },
@@ -306,7 +318,13 @@
         applicant_name: applicantName,
         mobile,
         contact_email: input.useAccountEmail === false ? email : (email || account.email || ''),
-        notes
+        notes,
+        ...(location ? {
+          location_latitude: Number(location.latitude),
+          location_longitude: Number(location.longitude),
+          location_accuracy_m: Number(location.accuracy),
+          location_sharing_consented: true
+        } : {})
       }
     });
     const application = Array.isArray(created) ? created[0] : created;
@@ -422,7 +440,76 @@
 
   async function listApplications() {
     if (!account) throw new Error('Sign in first to view your requests.');
-    return request('/rest/v1/customer_applications?select=id,application_number,service,applicant_name,mobile,contact_email,notes,status,created_at,updated_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes,created_at)&owner_id=eq.' + encodeURIComponent(account.id) + '&order=created_at.desc');
+    return request('/rest/v1/customer_applications?select=id,application_number,service,applicant_name,mobile,contact_email,notes,status,created_at,updated_at,deleted_at,location_latitude,location_longitude,location_accuracy_m,location_sharing_consented,location_captured_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes,created_at,deleted_at)&owner_id=eq.' + encodeURIComponent(account.id) + '&order=created_at.desc');
+  }
+
+  function validateCustomerApplicationId(applicationId) {
+    const id = String(applicationId || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Application reference is not valid.');
+    return id;
+  }
+
+  async function updateMyApplication(applicationId, input) {
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to edit requests.');
+    const id = validateCustomerApplicationId(applicationId);
+    const applicantName = String(input.applicantName || '').trim();
+    const mobile = String(input.mobile || '').replace(/\D/g, '');
+    const contactEmail = String(input.contactEmail || '').trim();
+    const notes = String(input.notes || '').trim();
+    if (applicantName.length < 2 || applicantName.length > 120) throw new Error('Enter a name between 2 and 120 characters.');
+    if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit Indian mobile number.');
+    if (contactEmail.length > 254 || (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) throw new Error('Enter a valid email address.');
+    if (notes.length > 5000) throw new Error('Request notes must be 5,000 characters or fewer.');
+    const updated = await request('/rest/v1/customer_applications?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: { applicant_name: applicantName, mobile, contact_email: contactEmail || null, notes }
+    });
+    if (!Array.isArray(updated) || updated.length !== 1 || updated[0].owner_id !== account.id) {
+      throw new Error('This request was not found in your account.');
+    }
+    return updated[0];
+  }
+
+  async function setMyApplicationDeletedAt(applicationId, deletedAt) {
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage requests.');
+    const id = validateCustomerApplicationId(applicationId);
+    const updated = await request('/rest/v1/customer_applications?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { deleted_at: deletedAt }
+    });
+    if (!Array.isArray(updated) || updated.length !== 1 || updated[0].owner_id !== account.id) {
+      throw new Error('This request was not found in your account.');
+    }
+    return updated[0];
+  }
+
+  async function archiveMyApplication(applicationId) {
+    return setMyApplicationDeletedAt(applicationId, new Date().toISOString());
+  }
+
+  async function restoreMyApplication(applicationId) {
+    return setMyApplicationDeletedAt(applicationId, null);
+  }
+
+  async function setMyDocumentDeletedAt(documentId, applicationId, deletedAt) {
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage documents.');
+    const document = String(documentId || '');
+    const application = validateCustomerApplicationId(applicationId);
+    if (!/^[0-9a-f-]{36}$/i.test(document)) throw new Error('Document reference is not valid.');
+    const updated = await request('/rest/v1/customer_documents?id=eq.' + encodeURIComponent(document) + '&application_id=eq.' + encodeURIComponent(application), {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { deleted_at: deletedAt }
+    });
+    if (!Array.isArray(updated) || updated.length !== 1 || updated[0].owner_id !== account.id) {
+      throw new Error('This document was not found in your account.');
+    }
+    return updated[0];
+  }
+
+  async function archiveMyDocument(documentId, applicationId) {
+    return setMyDocumentDeletedAt(documentId, applicationId, new Date().toISOString());
+  }
+
+  async function restoreMyDocument(documentId, applicationId) {
+    return setMyDocumentDeletedAt(documentId, applicationId, null);
   }
 
   async function exportMyData() {
@@ -437,6 +524,8 @@
     if (!account || !path.startsWith(account.id + '/')) throw new Error('This file does not belong to your signed-in account.');
     const segments = path.split('/');
     if (segments.length !== 3 || segments.some(part => !part || part === '.' || part === '..')) throw new Error('This document path is not valid.');
+    const records = await request('/rest/v1/customer_documents?select=id,application_id&object_path=eq.' + encodeURIComponent(path) + '&deleted_at=is.null&customer_applications!inner(deleted_at)&customer_applications.deleted_at=is.null&limit=1');
+    if (!Array.isArray(records) || records.length !== 1) throw new Error('This document is in Recently deleted or is not available. Restore it first.');
     const encodedPath = segments.map(encodeURIComponent).join('/');
     const result = await request('/storage/v1/object/sign/' + bucket + '/' + encodedPath, {
       method: 'POST', body: { expiresIn: 60 }
@@ -473,8 +562,10 @@
   }
 
   async function deleteApplication(applicationId) {
-    const id = String(applicationId || '');
-    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Application reference is not valid.');
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to permanently delete a request.');
+    const id = validateCustomerApplicationId(applicationId);
+    const own = await request('/rest/v1/customer_applications?select=id,owner_id&id=eq.' + encodeURIComponent(id) + '&owner_id=eq.' + encodeURIComponent(account.id) + '&limit=1');
+    if (!Array.isArray(own) || own.length !== 1) throw new Error('This request was not found in your account.');
     const rows = await request('/rest/v1/customer_documents?select=object_path&application_id=eq.' + encodeURIComponent(id));
     const paths = (rows || []).map((row) => row.object_path).filter(Boolean);
     if (paths.length) await request('/storage/v1/object/' + bucket, { method: 'DELETE', body: { prefixes: paths } });
@@ -534,7 +625,7 @@
     if (!account || !isOwnerEmail(account.email) || tokenClaims().aal !== 'aal2') {
       throw new Error('Owner applications require the Punjab CSC owner account and Google Authenticator verification.');
     }
-    return request('/rest/v1/customer_applications?select=id,application_number,service,applicant_name,mobile,contact_email,notes,status,created_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes)&order=created_at.desc');
+    return request('/rest/v1/customer_applications?select=id,application_number,service,applicant_name,mobile,contact_email,notes,status,created_at,deleted_at,location_latitude,location_longitude,location_accuracy_m,location_sharing_consented,location_captured_at,customer_documents(id,original_name,object_path,media_type,file_size_bytes,deleted_at)&order=created_at.desc');
   }
 
   async function listPublicOffers() {
@@ -636,6 +727,45 @@
     requireOwnerAal2();
     const rows = await request('/rest/v1/owner_center_settings?select=settings&owner_id=eq.' + encodeURIComponent(account.id) + '&limit=1');
     return rows[0]?.settings && typeof rows[0].settings === 'object' ? rows[0].settings : null;
+  }
+
+  function normalizeSiteAppearance(value) {
+    const colors = value?.colors;
+    const sections = value?.sections;
+    const colorKeys = ['base', 'surface', 'text', 'accent'];
+    const sectionKeys = ['homeVisit', 'documents', 'news', 'reviews', 'about', 'chatbot'];
+    if (!colors || typeof colors !== 'object' || !sections || typeof sections !== 'object') {
+      throw new Error('Save all website appearance colors and section choices.');
+    }
+    const cleanColors = {};
+    for (const field of colorKeys) {
+      const color = String(colors[field] || '').toLowerCase();
+      if (!/^#[0-9a-f]{6}$/.test(color)) throw new Error('Choose a valid color for ' + field + '.');
+      cleanColors[field] = color;
+    }
+    const cleanSections = {};
+    for (const field of sectionKeys) {
+      if (typeof sections[field] !== 'boolean') throw new Error('Choose whether to show each website section.');
+      cleanSections[field] = sections[field];
+    }
+    const layout = String(value.layout || 'responsive');
+    if (!['responsive', 'single-column'].includes(layout)) throw new Error('Choose a supported website layout.');
+    return { colors: cleanColors, sections: cleanSections, layout };
+  }
+
+  async function getPublicAppearance() {
+    const rows = await request('/rest/v1/site_appearance?select=settings&id=eq.1&limit=1', { auth: false });
+    return Array.isArray(rows) && rows[0]?.settings ? normalizeSiteAppearance(rows[0].settings) : null;
+  }
+
+  async function publishSiteAppearance(value) {
+    requireOwnerAal2();
+    const settings = normalizeSiteAppearance(value);
+    await request('/rest/v1/site_appearance?on_conflict=id', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: { id: 1, settings, updated_at: new Date().toISOString() }
+    });
+    return settings;
   }
 
   async function saveOwnerSettings(settings) {
@@ -851,6 +981,11 @@
     createApplication,
     createOwnerApplication,
     exportMyData,
+    updateMyApplication,
+    archiveMyApplication,
+    restoreMyApplication,
+    archiveMyDocument,
+    restoreMyDocument,
     createMyDocumentLink,
     notifyOwnerOfNewCustomer,
     notifyOwnerOfConsentedRequest,
@@ -877,6 +1012,8 @@
     listOwnerActivity,
     getOwnerSettings,
     saveOwnerSettings,
+    getPublicAppearance,
+    publishSiteAppearance,
     listOwnerPayments,
     createOwnerPayment,
     updateOwnerPayment,
