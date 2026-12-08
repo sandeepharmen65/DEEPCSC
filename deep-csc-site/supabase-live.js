@@ -117,6 +117,10 @@
     if (fullName.length < 2 || fullName.length > 120) throw new Error('Enter your full name (2–120 characters).');
     if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit WhatsApp number.');
     const existing = await getCustomerProfile();
+    if (existing) {
+      if (existing.full_name === fullName && existing.mobile === mobile) return existing;
+      return submitCustomerChangeRequest('profile', account.id, 'update', { full_name: fullName, mobile });
+    }
     const path = existing
       ? '/rest/v1/customer_profiles?user_id=eq.' + encodeURIComponent(account.id)
       : '/rest/v1/customer_profiles';
@@ -132,6 +136,57 @@
     account.mobile = mobile;
     if (!existing) notifyOwnerOfNewCustomer().catch(() => {});
     return { user_id: account.id, full_name: fullName, mobile };
+  }
+
+  function requireCustomerChangeActor() {
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to request this change.');
+  }
+
+  async function submitCustomerChangeRequest(targetType, targetId, action, payload = {}) {
+    requireCustomerChangeActor();
+    if (!['profile', 'application', 'document'].includes(targetType)) throw new Error('Change request type is not valid.');
+    if (!['update', 'archive', 'restore', 'delete'].includes(action)) throw new Error('Change request action is not valid.');
+    const id = String(targetId || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Change request reference is not valid.');
+    const created = await request('/rest/v1/customer_change_requests', {
+      method: 'POST', headers: { Prefer: 'return=representation' },
+      body: { customer_id: account.id, target_type: targetType, target_id: id, action, payload }
+    });
+    const row = Array.isArray(created) ? created[0] : created;
+    if (!row?.id) throw new Error('Your change could not be submitted for owner approval.');
+    return row;
+  }
+
+  async function listMyCustomerChangeRequests() {
+    requireCustomerChangeActor();
+    return request('/rest/v1/customer_change_requests?select=id,target_type,target_id,action,payload,status,requested_at,reviewed_at,review_note&customer_id=eq.' + encodeURIComponent(account.id) + '&order=requested_at.desc&limit=100');
+  }
+
+  async function listOwnerCustomerChanges() {
+    requireOwnerAal2();
+    return request('/rest/v1/customer_change_requests?select=id,customer_id,target_type,target_id,action,payload,status,requested_at&status=eq.pending&order=requested_at.asc&limit=100');
+  }
+
+  async function removeFilesForCustomerChange(requestId) {
+    requireOwnerAal2();
+    const id = validateCustomerApplicationId(requestId);
+    const rows = await request('/rest/v1/customer_change_requests?select=id,customer_id,target_type,target_id,action,status&id=eq.' + encodeURIComponent(id) + '&status=eq.pending&limit=1');
+    const change = Array.isArray(rows) ? rows[0] : null;
+    if (!change || change.action !== 'delete' || !['application', 'document'].includes(change.target_type)) throw new Error('This is not a pending document deletion request. Refresh the owner queue.');
+    const column = change.target_type === 'application' ? 'application_id' : 'id';
+    const docs = await request('/rest/v1/customer_documents?select=object_path&' + column + '=eq.' + encodeURIComponent(change.target_id) + '&owner_id=eq.' + encodeURIComponent(change.customer_id));
+    const paths = (docs || []).map(row => row.object_path).filter(path => typeof path === 'string' && path.startsWith(change.customer_id + '/'));
+    if (paths.length) await request('/storage/v1/object/' + bucket, { method: 'DELETE', body: { prefixes: paths } });
+    return paths.length;
+  }
+
+  async function reviewCustomerChangeRequest(requestId, approve, reason = '') {
+    requireOwnerAal2();
+    const id = validateCustomerApplicationId(requestId);
+    return request('/rest/v1/rpc/review_customer_change_request', {
+      method: 'POST',
+      body: { p_request_id: id, p_approve: Boolean(approve), p_reason: String(reason || '').slice(0, 500) }
+    });
   }
 
   async function auth(mode, payload) {
@@ -370,8 +425,7 @@
       }
     }
     if (input.storeFiles && storageError) {
-      await deleteApplication(application.id).catch(() => {});
-      throw new Error('The request was not saved because a private file could not be uploaded. Please try again or visit Punjab CSC.');
+      throw new Error('Your request is saved in your account, but a private file could not be uploaded. Review the saved request and contact Punjab CSC if the file is still missing.');
     }
     return { id: application.id.slice(0, 8).toUpperCase(), applicationNumber: application.application_number || ('PSC-' + application.id.replace(/-/g, '').toUpperCase()), requestId: application.id, stored, storageError };
   }
@@ -460,56 +514,35 @@
     if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit Indian mobile number.');
     if (contactEmail.length > 254 || (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) throw new Error('Enter a valid email address.');
     if (notes.length > 5000) throw new Error('Request notes must be 5,000 characters or fewer.');
-    const updated = await request('/rest/v1/customer_applications?id=eq.' + encodeURIComponent(id), {
-      method: 'PATCH', headers: { Prefer: 'return=representation' },
-      body: { applicant_name: applicantName, mobile, contact_email: contactEmail || null, notes }
+    return submitCustomerChangeRequest('application', id, 'update', {
+      applicant_name: applicantName, mobile, contact_email: contactEmail || null, notes
     });
-    if (!Array.isArray(updated) || updated.length !== 1 || updated[0].owner_id !== account.id) {
-      throw new Error('This request was not found in your account.');
-    }
-    return updated[0];
-  }
-
-  async function setMyApplicationDeletedAt(applicationId, deletedAt) {
-    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage requests.');
-    const id = validateCustomerApplicationId(applicationId);
-    const updated = await request('/rest/v1/customer_applications?id=eq.' + encodeURIComponent(id), {
-      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { deleted_at: deletedAt }
-    });
-    if (!Array.isArray(updated) || updated.length !== 1 || updated[0].owner_id !== account.id) {
-      throw new Error('This request was not found in your account.');
-    }
-    return updated[0];
   }
 
   async function archiveMyApplication(applicationId) {
-    return setMyApplicationDeletedAt(applicationId, new Date().toISOString());
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage requests.');
+    return submitCustomerChangeRequest('application', validateCustomerApplicationId(applicationId), 'archive');
   }
 
   async function restoreMyApplication(applicationId) {
-    return setMyApplicationDeletedAt(applicationId, null);
-  }
-
-  async function setMyDocumentDeletedAt(documentId, applicationId, deletedAt) {
-    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage documents.');
-    const document = String(documentId || '');
-    const application = validateCustomerApplicationId(applicationId);
-    if (!/^[0-9a-f-]{36}$/i.test(document)) throw new Error('Document reference is not valid.');
-    const updated = await request('/rest/v1/customer_documents?id=eq.' + encodeURIComponent(document) + '&application_id=eq.' + encodeURIComponent(application), {
-      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { deleted_at: deletedAt }
-    });
-    if (!Array.isArray(updated) || updated.length !== 1 || updated[0].owner_id !== account.id) {
-      throw new Error('This document was not found in your account.');
-    }
-    return updated[0];
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage requests.');
+    return submitCustomerChangeRequest('application', validateCustomerApplicationId(applicationId), 'restore');
   }
 
   async function archiveMyDocument(documentId, applicationId) {
-    return setMyDocumentDeletedAt(documentId, applicationId, new Date().toISOString());
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage documents.');
+    const document = String(documentId || '');
+    if (!/^[0-9a-f-]{36}$/i.test(document)) throw new Error('Document reference is not valid.');
+    validateCustomerApplicationId(applicationId);
+    return submitCustomerChangeRequest('document', document, 'archive');
   }
 
   async function restoreMyDocument(documentId, applicationId) {
-    return setMyDocumentDeletedAt(documentId, applicationId, null);
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to manage documents.');
+    const document = String(documentId || '');
+    if (!/^[0-9a-f-]{36}$/i.test(document)) throw new Error('Document reference is not valid.');
+    validateCustomerApplicationId(applicationId);
+    return submitCustomerChangeRequest('document', document, 'restore');
   }
 
   async function exportMyData() {
@@ -555,21 +588,10 @@
     return response.blob();
   }
 
-  async function deleteApplicationFiles(applicationId, paths) {
-    if (!Array.isArray(paths) || !paths.length) return;
-    await request('/storage/v1/object/' + bucket, { method: 'DELETE', body: { prefixes: paths } });
-    await request('/rest/v1/customer_documents?application_id=eq.' + encodeURIComponent(applicationId), { method: 'DELETE' });
-  }
-
   async function deleteApplication(applicationId) {
     if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account to permanently delete a request.');
     const id = validateCustomerApplicationId(applicationId);
-    const own = await request('/rest/v1/customer_applications?select=id,owner_id&id=eq.' + encodeURIComponent(id) + '&owner_id=eq.' + encodeURIComponent(account.id) + '&limit=1');
-    if (!Array.isArray(own) || own.length !== 1) throw new Error('This request was not found in your account.');
-    const rows = await request('/rest/v1/customer_documents?select=object_path&application_id=eq.' + encodeURIComponent(id));
-    const paths = (rows || []).map((row) => row.object_path).filter(Boolean);
-    if (paths.length) await request('/storage/v1/object/' + bucket, { method: 'DELETE', body: { prefixes: paths } });
-    await request('/rest/v1/customer_applications?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+    return submitCustomerChangeRequest('application', id, 'delete');
   }
 
   function tokenClaims() {
@@ -972,6 +994,10 @@
     auth,
     getCustomerProfile,
     saveCustomerProfile,
+    listMyCustomerChangeRequests,
+    listOwnerCustomerChanges,
+    removeFilesForCustomerChange,
+    reviewCustomerChangeRequest,
     requestRecoveryEmailVerification,
     requestPasswordRecovery,
     changeCustomerPassword,
@@ -991,7 +1017,6 @@
     notifyOwnerOfConsentedRequest,
     listApplications,
     downloadCustomerDocument,
-    deleteApplicationFiles,
     deleteApplication,
     listFactors,
     enrollAuthenticator,

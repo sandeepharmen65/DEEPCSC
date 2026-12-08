@@ -57,10 +57,28 @@
     if (!backend || !account?.id || !list || String(account.email || '').toLowerCase() === 'sandeepharmen@gmail.com') return;
     rendering = true;
     try {
-      const applications = await backend.listApplications();
+      const [applications, changeRequests] = await Promise.all([
+        backend.listApplications(), backend.listMyCustomerChangeRequests()
+      ]);
       const active = applications.filter(item => !item.deleted_at);
       const archived = applications.filter(item => item.deleted_at);
       const liveList = make('div', 'customer-active-requests');
+      const pending = (changeRequests || []).filter(item => item.status === 'pending');
+      const pendingSection = make('section', 'customer-change-requests');
+      pendingSection.append(make('h3', '', 'Change requests'));
+      pendingSection.append(make('p', 'customer-data-note', 'Your saved information stays as it is until Punjab CSC reviews the request.'));
+      if (!pending.length) pendingSection.append(make('p', 'customer-data-empty', 'No changes are waiting for review.'));
+      for (const change of pending) {
+        const label = ({profile:'Profile',application:'Application',document:'Document'})[change.target_type] || 'Record';
+        const action = ({update:'edit',archive:'move to Recently deleted',restore:'restore',delete:'permanently delete'})[change.action] || 'change';
+        pendingSection.append(make('p', 'customer-change-pending', label + ' change request · ' + action + ' · submitted ' + new Date(change.requested_at).toLocaleString()));
+      }
+      const reviewed = (changeRequests || []).filter(item => item.status !== 'pending').slice(0, 5);
+      for (const change of reviewed) {
+        const decision = change.status === 'approved' ? 'Approved' : 'Not approved';
+        const label = ({profile:'Profile',application:'Application',document:'Document'})[change.target_type] || 'Record';
+        pendingSection.append(make('p', 'customer-change-reviewed', decision + ' · ' + label + ' · ' + new Date(change.reviewed_at || change.requested_at).toLocaleString() + (change.review_note ? ' · ' + change.review_note : '')));
+      }
       const title = make('h3', '', 'My requests');
       liveList.append(title);
       if (!active.length) liveList.append(make('p', 'customer-data-empty', 'You have no active requests yet.'));
@@ -71,7 +89,7 @@
       recycle.append(make('h3', '', 'Recently deleted'), make('p', '', 'Archived requests stay private in your account. Restore one to use its files again, or permanently remove it.'));
       if (!archived.length) recycle.append(make('p', 'customer-data-empty', 'Nothing is in Recently deleted.'));
       for (const application of archived) recycle.append(await renderApplication(application, true));
-      list.replaceChildren(liveList, recycle);
+      list.replaceChildren(pendingSection, liveList, recycle);
       const count = document.querySelector('#account-app-count');
       if (count) count.textContent = String(active.length);
     } catch (error) {
@@ -117,12 +135,12 @@
             } catch (error) { setBusy(linkButton, false); linkButton.textContent = 'Create private link'; notify(error.message); }
           });
           actions.append(linkButton);
-          const archiveButton = make('button', 'auth-switch', 'Move file to Recently deleted');
+          const archiveButton = make('button', 'auth-switch', 'Request file archive');
           archiveButton.type = 'button';
           archiveButton.addEventListener('click', async () => {
             if (!confirm('Move this uploaded file to Recently deleted? You can restore it later.')) return;
             setBusy(archiveButton, true, 'Moving…');
-            try { await window.DeepCSCBackend.archiveMyDocument(doc.id, application.id); await refresh(); }
+            try { await window.DeepCSCBackend.archiveMyDocument(doc.id, application.id); await refresh(); notify('File archive request sent to Punjab CSC for approval.'); }
             catch (error) { setBusy(archiveButton, false); notify(error.message); }
           });
           actions.append(archiveButton); row.append(actions);
@@ -137,10 +155,10 @@
       for (const doc of removedDocs) {
         const row = make('div', 'customer-document-row');
         row.append(make('span', '', doc.original_name));
-        const restore = make('button', 'auth-switch', 'Restore file'); restore.type = 'button';
+        const restore = make('button', 'auth-switch', 'Request file restore'); restore.type = 'button';
         restore.addEventListener('click', async () => {
           setBusy(restore, true, 'Restoring…');
-        try { await window.DeepCSCBackend.restoreMyDocument(doc.id, application.id); await refresh(); notify('The file was restored to your request.'); }
+        try { await window.DeepCSCBackend.restoreMyDocument(doc.id, application.id); await refresh(); notify('File restore request sent to Punjab CSC for approval.'); }
           catch (error) { setBusy(restore, false); notify(error.message); }
         });
         row.append(restore); details.append(row);
@@ -150,11 +168,11 @@
 
     if (archived) {
       const actions = make('div', 'customer-data-actions');
-      const restore = make('button', 'owner-tool-button', 'Restore my request');
+      const restore = make('button', 'owner-tool-button', 'Request restore');
       restore.type = 'button';
       restore.addEventListener('click', async () => {
         setBusy(restore, true, 'Restoring…');
-        try { await window.DeepCSCBackend.restoreMyApplication(application.id); await refresh(); }
+        try { await window.DeepCSCBackend.restoreMyApplication(application.id); await refresh(); notify('Restore request sent to Punjab CSC for approval.'); }
         catch (error) { setBusy(restore, false); notify(error.message); }
       });
       const remove = make('button', 'auth-switch', 'Delete permanently');
@@ -162,7 +180,7 @@
       remove.addEventListener('click', async () => {
         if (!confirm('Permanently delete this request and all its uploaded files? This cannot be restored and does not cancel a government portal submission.')) return;
         setBusy(remove, true, 'Deleting…');
-        try { await window.DeepCSCBackend.deleteApplication(application.id); await refresh(); }
+        try { await window.DeepCSCBackend.deleteApplication(application.id); await refresh(); notify('Permanent deletion request sent to Punjab CSC for approval.'); }
         catch (error) { setBusy(remove, false); notify(error.message); }
       });
       actions.append(restore, remove); card.append(actions);
@@ -179,8 +197,8 @@
       field('Contact email', 'contactEmail', application.contact_email, 'email', 254),
       field('Request notes, address or preferred time', 'notes', application.notes, 'textarea', 5000)
     );
-    const save = make('button', 'owner-tool-button', 'Save my changes'); save.type = 'submit';
-    const note = make('small', '', 'Only the details on your own request can be changed here. The service and its status stay managed by Punjab CSC.');
+    const save = make('button', 'owner-tool-button', 'Request changes'); save.type = 'submit';
+    const note = make('small', '', 'Punjab CSC must approve these details before they change. Service and status remain managed by Punjab CSC.');
     form.append(save, note);
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -192,17 +210,17 @@
           applicantName: values.get('applicantName'), mobile: values.get('mobile'),
           contactEmail: values.get('contactEmail'), notes: values.get('notes')
         });
-        await refresh(); notify('Your request details were updated.');
+        await refresh(); notify('Your request changes were sent to Punjab CSC for approval.');
       } catch (error) { setBusy(save, false); note.textContent = error.message; }
     });
     edit.append(form); card.append(edit);
     const actions = make('div', 'customer-data-actions');
-    const archive = make('button', 'auth-switch', 'Move my request to Recently deleted');
+    const archive = make('button', 'auth-switch', 'Request move to Recently deleted');
     archive.type = 'button';
     archive.addEventListener('click', async () => {
       if (!confirm('Move this request to Recently deleted? You can restore it later. This does not cancel a government portal submission.')) return;
       setBusy(archive, true, 'Moving…');
-      try { await window.DeepCSCBackend.archiveMyApplication(application.id); await refresh(); }
+      try { await window.DeepCSCBackend.archiveMyApplication(application.id); await refresh(); notify('Archive request sent to Punjab CSC for approval.'); }
       catch (error) { setBusy(archive, false); notify(error.message); }
     });
     actions.append(archive); card.append(actions);

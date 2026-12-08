@@ -53,3 +53,11 @@ body[data-site-layout="single-column"] :is(.document-grid,.opportunity-grid,.ste
 .owner-appearance-sections label { display: flex; align-items: flex-start; gap: .55rem; line-height: 1.4; }
 .owner-appearance-sections input { margin-top: .25rem; accent-color: var(--site-accent, #ff6a35); }
 .appearance-feedback { display: block; min-height: 1.4em; }
+.customer-change-requests { margin: 0 0 1.25rem; padding: 1rem; border: 1px solid var(--line-soft, #503d53); border-radius: 1rem; background: color-mix(in srgb, var(--surface, #231a27) 84%, transparent); }
+.customer-change-requests h3 { margin-top: 0; }
+.customer-change-pending, .customer-change-reviewed { padding: .55rem .7rem; border-left: 3px solid var(--site-accent, #ff6a35); background: color-mix(in srgb, var(--site-accent, #ff6a35) 10%, transparent); }
+.customer-change-reviewed { border-left-color: #6abf87; }
+.owner-change-approval-count { display: block; margin: .75rem 0; color: var(--site-accent, #ff6a35); }
+.owner-change-approval-card { margin: .75rem 0; padding: 1rem; border: 1px solid var(--line-soft, #503d53); border-radius: .85rem; }
+.owner-change-approval-card .customer-data-actions { display: flex; gap: .65rem; flex-wrap: wrap; margin-top: .8rem; }
+.owner-change-approval-value { overflow-wrap: anywhere; white-space: pre-wrap; }
