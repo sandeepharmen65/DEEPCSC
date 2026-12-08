@@ -199,6 +199,7 @@ dialog::backdrop,dialog.auth-dialog::backdrop,dialog.auth-dialog.otp-dialog::bac
 .legal-nav a,.legal-card h2,.legal-card h3,.legal-card p,.legal-card li,.legal-notice,.dpdp-sources,.dpdp-status{color:#fff9fc!important}
 .legal-nav a:hover{background:#43283a!important}
 .legal-contact a{background:linear-gradient(145deg,#ff9a68,#e85224)!important;color:#fff!important}
+.doorstep-area-note{display:block;margin-top:7px;color:#e7dce8!important;font-size:11px;line-height:1.55;font-weight:500}
 
 /* Dimensional surfaces and smooth motion */
 .corner-card,.document-card,.steps-grid article,.opportunity-card,.review-form,.booking-form,.application-panel,.customer-summary-card,.customer-account-card,.customer-application-card,.owner-stat,.owner-chart-panel,.owner-dashboard-section,.owner-record-card,.owner-insight-panel,.doorstep-hero-card,.doorstep-steps li,.doorstep-fee-card,.doorstep-time-card,.checkout-card,.otp-card{transform-style:preserve-3d;transition:transform .28s ease,border-color .25s ease,box-shadow .28s ease}
