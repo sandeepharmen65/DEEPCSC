@@ -1,0 +1,210 @@
+/* Punjab CSC plum-black / ember-orange digital theme. */
+:root{
+  color-scheme:dark;
+  --ink:#fff9fc;
+  --deep:#160e19;
+  --deep2:#241728;
+  --teal:#ff6a35;
+  --mint:#ffd0b8;
+  --lime:#ff6a35;
+  --paper:#160e19;
+  --line:#4a384d;
+  --muted:#d8cadb;
+  --white:#fff9fc;
+  --shadow:0 22px 58px #08050d80;
+  --plum:#160e19;
+  --plum-raised:#211625;
+  --plum-card:#291b2e;
+  --plum-glass:#201421e8;
+  --ember:#ff6a35;
+  --ember-light:#ff9a68;
+  --text-main:#fff9fc;
+  --text-soft:#e1d6e3;
+  --line-soft:#503d53;
+}
+html{background:var(--plum);color-scheme:dark;scrollbar-color:#73516e var(--plum)}
+body{position:relative;background:radial-gradient(ellipse at 50% -18%,#42263c 0,transparent 45%),radial-gradient(ellipse at 96% 45%,#351b2d66 0,transparent 35%),linear-gradient(145deg,#160e19,#1b1120 56%,#140d18);color:var(--text-main)}
+body::before{position:fixed;inset:0;z-index:0;pointer-events:none;content:"";opacity:.15;background-image:linear-gradient(#ffb18a16 1px,transparent 1px),linear-gradient(90deg,#ffb18a16 1px,transparent 1px);background-size:46px 46px;mask-image:linear-gradient(180deg,#000 0%,transparent 88%)}
+body>main,body>.topbar,body>.footer{position:relative;z-index:1}
+body :is(h1,h2,h3,h4,h5,h6,strong,b,summary,dt,dd,th,td,legend,label,button,a,output,figcaption){color:var(--text-main)!important}
+body :is(p,small,li,dt+dd,.fineprint,.password-note,.preview-note,.checkout-trust,.checkout-method-note){color:var(--text-soft)!important}
+body :is(a:not(.button):not(.brand):not(.home):hover){color:var(--ember-light)!important}
+::selection{background:#ff6a3566;color:#fff}
+:focus-visible{outline:2px solid var(--ember-light)!important;outline-offset:3px}
+
+/* Main page surfaces */
+.topbar{background:#1c1220f2;border-color:var(--line-soft);box-shadow:0 12px 35px #08050d5c}
+.topbar nav,.topbar nav a{color:var(--text-main)!important}
+.topbar nav a:after{background:linear-gradient(90deg,var(--ember),var(--ember-light))}
+.topbar select,.mobile-menu{background:var(--plum-card);border-color:var(--line-soft);color:var(--text-main)}
+.brand small,.topbar nav a{color:#eadfea!important}
+.brand-mark,.auth-mark,.owner-brand-mark,.customer-account-brand .auth-mark{background:linear-gradient(145deg,#ff9a68,#df4d22)!important;color:#fff!important;box-shadow:0 7px 0 #8e351f,0 15px 26px #ff6a3540}
+.button,.owner-tool-button,.auth-submit,.csc-chat-launch{box-shadow:0 7px 0 #0b0710,0 13px 27px #09060d80}
+.button:hover,.owner-tool-button:hover,.auth-submit:hover,.csc-chat-launch:hover{box-shadow:0 5px 0 #0b0710,0 20px 34px #ff6a3530}
+.button:active,.owner-tool-button:active,.auth-submit:active{transform:translateY(3px);box-shadow:0 2px 0 #0b0710,0 7px 15px #09060d80}
+.button-dark,.button-lime,.auth-submit,.otp-verify,.owner-tool-button.owner-tool-primary,.checkout-v2 .button-lime,.contact-dock a,.contact-dock button,.csc-chat-form button{background:linear-gradient(145deg,#ff8750,#e85224)!important;border:1px solid #ffad83!important;color:#fff!important;box-shadow:0 7px 0 #8b351f,0 15px 30px #ff6a3538!important}
+.button-dark:hover,.button-lime:hover,.auth-submit:hover,.otp-verify:hover,.owner-tool-button.owner-tool-primary:hover,.checkout-v2 .button-lime:hover,.contact-dock a:hover,.contact-dock button:hover,.csc-chat-form button:hover{background:linear-gradient(145deg,#ff9b68,#f35d2b)!important;box-shadow:0 5px 0 #8b351f,0 20px 36px #ff6a354c!important}
+.button-quiet,.button-outline,.auth-switch,.otp-link,.customer-secondary-button,.owner-signout,.owner-dashboard-toolbar .auth-switch{background:#2a1c30!important;border:1px solid #624866!important;color:var(--text-main)!important}
+.button-outline{background:#ffffff0a!important}
+.button-quiet:hover,.auth-switch:hover,.otp-link:hover,.customer-secondary-button:hover,.owner-signout:hover{background:#3a2540!important;border-color:#a36568!important}
+.hero{background:radial-gradient(ellipse at 82% 15%,#623342 0,#321c31 42%,#160e19 100%);color:var(--text-main)}
+.hero .eyebrow,.booking .eyebrow{color:#f4d9e3!important}
+.hero h1 em,.distance-note span,.corner-icon,.corner-arrow,.eyebrow i,.doc-letter,.steps-grid b,.opportunity-label,.customer-section-kicker,.customer-dashboard-header h1 span,.otp-secure-label,.otp-kicker,.checkout-eyebrow,.owner-page-title>span{color:var(--ember-light)!important}
+.hero-copy>p,.hero-points,.booking-copy>p,.distance-note,.booking .booking-copy>p{color:#f1e5ed!important}
+.art-halo{background:#ff6a352e;box-shadow:0 0 90px #ff6a3540}
+.customer,.steps-section,.documents,.about-faq,.opportunities,.review-section,.doorstep.booking,.customer-account-main,.owner-main,.owner-dashboard-content{background:transparent!important}
+.customer,.steps-section,.documents,.about-faq,.opportunities,.review-section{border-top:1px solid #ffffff08;border-bottom:1px solid #ffffff08}
+.corner-card{border-color:#633a4a;background:linear-gradient(145deg,#39233a,#211528 72%);color:var(--text-main);box-shadow:inset 0 1px #ffffff24,0 13px 0 #100a13,0 28px 45px #08050d70}
+.corner-card:before{background:linear-gradient(110deg,transparent 27%,#ffb18a30 50%,transparent 73%)}
+.corner-card:after{background:linear-gradient(135deg,#ffb18a10,transparent 48%)}
+.corner-card:hover{border-color:#ff8a56;box-shadow:inset 0 1px #ffffff30,0 8px 0 #100a13,0 28px 50px #ff6a3526}
+.corner-card small,.corner-arrow{color:#eadbe6!important}
+.searchbar,.booking-form,.modal-form input,.modal-form select,.searchbar kbd,.document-card,.steps-grid article,.review-form,.opportunity-card,.status-card,.required-docs,.local-file-note,.application-panel,.share-fallback,.fee-quote,.job-description-field,.no-upload-needed,.owner-chart-panel,.owner-dashboard-section,.owner-insight-panel,.owner-live-card,.owner-record-card,.owner-operation-card,.owner-settings-card,.owner-customer-count,.customer-summary-card,.customer-account-card,.customer-profile-form,.customer-password-form,.account-security-box,.customer-application-card,.customer-address-card,.customer-sidebar-privacy,.customer-account-identity,.customer-account-details>div,.customer-application-notes,.customer-file-row,.customer-account-privacy,.doorstep-steps li,.doorstep-fee-card,.doorstep-time-card,.doorstep-services,.checkout-order,.checkout-pay-panel,.checkout-card,.otp-card,.auth-shell{background:linear-gradient(145deg,#2b1d30,#211625 72%)!important;border-color:#4b384f!important;color:var(--text-main)!important;box-shadow:inset 0 1px #ffffff15,0 10px 0 #120b15,0 24px 42px #08050d55}
+.document-card{min-height:165px}
+.document-card:hover,.opportunity-card:hover,.steps-grid article:hover,.doorstep-steps li:hover,.customer-application-card:hover{border-color:#a45b58!important;box-shadow:inset 0 1px #ffffff20,0 7px 0 #120b15,0 28px 45px #ff6a3525!important}
+.document-card p,.steps-grid p,.opportunity-card>p,.review-intro>p,.review-trust,.review-form label small,.about-faq p,.fineprint,.opportunities>.fineprint{color:#ded1e0!important}
+.document-card .fee-label,.document-card .button,.letter-filter button:hover,.letter-filter button.active,.rating-stars span,.rating-stars label:hover span,.rating-stars label.is-selected span{color:#ffad84!important}
+.document-card .button,.letter-filter button.active{background:#3e2636!important;border:1px solid #885246!important}
+.searchbar{background:#231728!important}
+.searchbar input,.booking-form input,.booking-form select,.booking-form output,.modal-form input,.modal-form select,.applicant-grid label input,.auth-form input,.review-form input:not([type=checkbox]):not([type=radio]),.review-form textarea,.owner-search,.owner-search input,.owner-admin-form input,.owner-admin-form select,.owner-admin-form textarea,.owner-dashboard-content select,.owner-live-actions input,.owner-live-actions select,.owner-mfa-code-label input,.otp-card .otp-row input,.otp-password-label input,.customer-account-portal input,.customer-password-form input,.account-security-box input,.csc-chat-form input,.requirement-case select,.job-description-field textarea{background:#170f1b!important;border-color:#59445d!important;color:#fff9fc!important;box-shadow:inset 0 2px 7px #08050d70}
+body input::placeholder,body textarea::placeholder{color:#af9daf!important;opacity:1}
+body select option{background:#241728;color:#fff9fc}
+input[type=checkbox],input[type=radio]{accent-color:var(--ember)}
+.booking-form output,.charge,.charge b,.fee-breakdown>span,.fee-breakdown strong,.fee-breakdown .fee-total,.fee-quote>b{color:var(--text-main)!important}
+.booking-form input:focus,.booking-form select:focus,.modal-form input:focus,.searchbar:focus-within,.auth-form input:focus,.review-form input:focus,.review-form textarea:focus,.job-description-field textarea:focus,.customer-account-portal input:focus,.otp-card .otp-row input:focus{border-color:var(--ember)!important;box-shadow:0 0 0 3px #ff6a3535,0 7px 18px #ff6a351c!important}
+.steps-grid article{border-top:2px solid var(--ember)!important}
+.about-faq details,.checkout-summary,.owner-settings-rate-wrap{border-color:var(--line-soft)!important}
+.about-faq details summary,.about-faq details p,.footer .brand,.footer>a:not(.brand),.footer details p{color:var(--text-soft)!important}
+.footer{background:linear-gradient(145deg,#211525,#160e19)!important;border-top:1px solid #67404d;color:var(--text-main)!important}
+.footer-owner,.footer-owner>#owner-open{background:linear-gradient(145deg,#322035,#211525)!important;border-color:#694b63!important;box-shadow:inset 0 1px #ffffff1a,0 8px 0 #100a13,0 18px 30px #08050d66}
+.footer-owner-kicker{color:var(--ember-light)!important}.footer-owner-copy small{color:var(--text-soft)!important}
+.contact-dock{background:#211526f5!important;border-color:#62425b!important;box-shadow:0 12px 0 #100a13,0 28px 45px #08050d80}
+.contact-dock span{color:var(--text-main)!important}
+
+/* Login, OTP, owner dashboard and customer portal */
+dialog,.auth-dialog[open],dialog.auth-dialog[open],dialog.auth-dialog.otp-dialog[open],dialog.auth-dialog.owner-dialog[open],dialog.checkout-dialog[open],#modal.whatsapp-consent-dialog[open],#modal.auth-dialog:has(.customer-account-portal)[open]{background:#201522!important;color:var(--text-main)!important;border-color:#68445e!important;box-shadow:0 32px 100px #050308b8,0 0 0 1px #ffffff16 inset!important}
+dialog::backdrop,dialog.auth-dialog::backdrop,dialog.auth-dialog.otp-dialog::backdrop,dialog.auth-dialog.owner-dialog::backdrop{background:#09060dc9!important;backdrop-filter:blur(7px)}
+.modal-close,dialog.auth-dialog .modal-close,dialog.checkout-dialog .modal-close,#modal.whatsapp-consent-dialog .modal-close{background:#37243b!important;color:#fff!important;border-color:#684a68!important}
+.auth-shell{background:linear-gradient(145deg,#211625,#170f1b)!important}
+.auth-form,.owner-admin-form,.csc-chat-form{background:#241728!important;color:var(--text-main)!important}
+.auth-welcome{background:radial-gradient(ellipse at 80% 5%,#713d48 0,#382137 48%,#211525 100%)!important;color:#fff!important}
+.auth-welcome h2,.auth-heading h2,.otp-card h1,.checkout-head h2,.payment-success h2{color:#fff!important}
+.auth-welcome p,.auth-heading p,.auth-brand small,.auth-form label small,.auth-preview-note,.password-note,.otp-card>p,.otp-preview-note,.otp-foot,.checkout-v2 p,.payment-success-copy,.checkout-trust,.checkout-method-note{color:#e2d6e3!important}
+.auth-tabs button,.auth-switch,.otp-back,.pay-options button,.owner-sidebar-nav button,.owner-payment-methods label,.legal-links a,.legal-links button{background:#2e1e32!important;color:#fff!important;border-color:#5e4561!important}
+.auth-tabs button.active,.owner-sidebar-nav button.active,.pay-options button.active,.owner-payment-methods label:has(input:checked){background:#50303a!important;border-color:#ff8553!important;box-shadow:inset 0 0 0 1px #ff855344}
+.auth-tabs button.active:after{background:var(--ember)!important}
+.auth-mark,.otp-brand-mark{background:linear-gradient(145deg,#ff9a68,#df4d22)!important;color:#fff!important}
+.otp-glow-teal,.otp-glow-blue,.otp-glow-orange{background:#ff6a3530!important;box-shadow:0 0 80px #ff6a3540!important}
+.otp-card{background:linear-gradient(145deg,#302034,#1d1421)!important;border-color:#65445b!important}
+.otp-card-icon{background:#4a2937!important;color:var(--ember-light)!important;border-color:#9d594b!important}
+.owner-workspace.owner-auth-shell{background:#1d1421!important;border-color:#593d55!important}
+.owner-sidebar{background:linear-gradient(180deg,#1b1220,#150d18)!important;color:#fff!important;border-color:#493449!important}
+.owner-brand,.owner-brand small,.owner-nav-label,.owner-nav-icon,.owner-sidebar-status small,.owner-top-title>span,.owner-page-title p,.owner-panel-head p,.owner-dashboard-content .owner-stat small,.owner-stat small,.owner-bar-group>small,.owner-status-donut small,.owner-request-card p,.owner-request-card small,.owner-record-card p,.owner-record-card small,.owner-live-card>.password-note,.owner-settings-card p,.owner-settings-card ul,.owner-checklist-note,.owner-insight-panel p,.owner-followup-hint{color:#ded1e0!important}
+.owner-sidebar-nav button:hover,.owner-signout:hover,.owner-record-card .auth-switch,.owner-request-card .owner-file-row .auth-switch{background:#40283b!important;color:#fff!important}
+.owner-main,.owner-dashboard-content{background:linear-gradient(145deg,#1e1422,#160e19)!important}
+.owner-topbar{background:#211625ee!important;border-color:#4d394f!important}
+.owner-dashboard-content .owner-stat,.owner-stat,.owner-chart-panel,.owner-dashboard-content .owner-dashboard-section,.owner-dashboard-section,.owner-insight-panel,.owner-live-integrations,.owner-live-card,.owner-operation-card,.owner-settings-card,.owner-record-card,.owner-request-card,.owner-admin-form,.owner-settings-form fieldset,.owner-payment-methods,.owner-payment-warning,.owner-customer-count,.owner-followup-message,.owner-finance-unavailable{background:linear-gradient(145deg,#2a1c30,#211625)!important;border-color:#4d394f!important;box-shadow:inset 0 1px #ffffff14,0 9px 0 #120b15,0 23px 38px #08050d55}
+.owner-dashboard-content .owner-stat strong,.owner-stat strong,.owner-panel-head h2,.owner-dashboard-section>h4,.owner-dashboard-content>h3,.owner-dashboard-content>h4,.owner-request-card h4,.owner-record-card strong,.owner-customer-count strong,.owner-operation-card>strong,.owner-live-card>h5{color:#fff9fc!important}
+.owner-stat-icon,.owner-gateway-status{background:#4a2936!important;color:var(--ember-light)!important}
+.owner-tool-button,.owner-sidebar-status,.owner-today,.owner-dashboard-notice,.owner-live-status,.owner-gateway-status,.owner-payment-warning,.owner-followup-message,.owner-portal-links a,.owner-checklist-list li{background:#312033!important;border-color:#584056!important;color:#fff9fc!important}
+.owner-tool-button.owner-tool-primary,.owner-live-dot,.owner-bar-track span.is-today,.owner-demand-track i,.owner-checklist-list li b,.owner-portal-links a:hover{background:linear-gradient(145deg,#ff9a68,#e85224)!important;color:#fff!important}
+.owner-chart-tag,.owner-bar-track,.owner-demand-track,.owner-settings-rates thead th{background:#35243a!important;color:#fff!important}
+.owner-status-donut{border-color:#ff6a35!important;box-shadow:0 0 22px #ff6a3535}
+.owner-payment-methods legend,.owner-settings-form legend,.owner-settings-rates,.owner-request-notes,.owner-source-link{color:#fff9fc!important}
+.owner-totp-qr,.owner-settings-qr-preview img{background:#fff!important;border-color:#63475f!important}
+.customer-account-portal{background:#1f1523!important;color:#fff!important;border-color:#69465f!important}
+.customer-account-sidebar{background:linear-gradient(180deg,#1b1220,#150d18)!important;border-color:#4b354b!important}
+.customer-account-brand,.customer-account-brand small,.customer-account-identity strong,.customer-account-identity small,.customer-dashboard-header h1,.customer-dashboard-header p,.customer-section-heading h2,.customer-section-heading p,.customer-address-card h2,.customer-address-card p,.customer-account-details dt,.customer-account-details dd,.customer-summary-card>span,.customer-summary-card strong,.customer-summary-card small,.customer-account-card,.customer-profile-pill,.customer-sidebar-privacy strong,.customer-sidebar-privacy p,.customer-account-nav button,.customer-account-nav button span,.customer-account-signout{color:#fff9fc!important}
+.customer-account-nav button:hover,.customer-account-nav button.is-active,.customer-profile-pill,.customer-account-status,.customer-summary-card,.customer-account-details>div,.customer-address-icon,.customer-account-avatar{background:#392438!important;border-color:#68465e!important}
+.customer-account-nav button.is-active{box-shadow:inset 3px 0 var(--ember),0 8px 18px #09060d66}
+.customer-account-portal .customer-file-link,.customer-file-download,.customer-account-portal .customer-document-row{color:var(--ember-light)!important}
+.customer-file-download{background:#40273a!important;border-color:#754e63!important}
+.customer-application-status,.customer-application-status.status-waiting_customer,.customer-application-status.status-cancelled{background:#4b2b39!important;color:#fff!important;border-color:#8f514e!important}
+.customer-application-notes,.customer-account-privacy,.customer-sidebar-privacy{background:#2b1d30!important;border-color:#594158!important}
+.site-clock,.pwa-install,.searchbar kbd,.doc-status,.required-docs #requirement-list li,.payment-success-receipt,.checkout-progress,.checkout-progress b,.checkout-lock,.checkout-card-chip,.owner-avatar,.owner-request-card .owner-file-row,.owner-settings-rates thead th,.owner-status-row i,.owner-demand-track,.owner-bar-track,.owner-payment-methods label,.owner-sidebar-status,.owner-dashboard-notice,.owner-today{background:#302033!important;border-color:#5b4259!important;color:#fff9fc!important}
+.opportunity-art,.art-exams,.art-study,.art-schemes{background:radial-gradient(circle at 78% 16%,#6b3943,#362039 58%,#241628)!important;color:#ff9a68!important;border-color:#654557!important}
+.rating-picker,.rating-stars label{background:#2b1d30!important;border-color:#594159!important;color:#fff9fc!important}
+.rating-stars span{color:#bfaebf!important}.rating-stars label:hover span,.rating-stars label.is-selected span{color:#ff9a68!important}
+.flow-steps span.active,.doc-status.is-required,.required-docs .doc-status.is-required{background:#5a303a!important;border-color:#a4594c!important;color:#fff!important}
+.payment-stage-note,.payment-stage-note strong,.checkout-v2 .preview-note,.checkout-v2 .preview-note.is-verifying{background:#302033!important;border-color:#5b4259!important;color:#fff9fc!important}
+.checkout-lock b,.checkout-progress .is-current b,.checkout-progress .is-complete b{background:linear-gradient(145deg,#ff9a68,#e85224)!important;color:#fff!important;border-color:#ffad83!important}
+.checkout-progress i{background:#72536a!important}
+.checkout-card-glow,.checkout-card:before{background:radial-gradient(circle,#ff6a3538,transparent 68%)!important}
+.checkout-card-chip{background:linear-gradient(145deg,#ffbd8a,#d88d65)!important}
+.payment-success-orbit{background:#392238!important;border-color:#ff8451!important;box-shadow:0 0 36px #ff6a3540!important}
+.payment-success-orbit span{color:#ffad84!important}
+.owner-avatar,.customer-account-avatar{background:linear-gradient(145deg,#ff9a68,#6b3445)!important;color:#fff!important;border-color:#a55c52!important}
+.owner-stat-icon,.owner-stat:nth-child(2) .owner-stat-icon,.owner-stat:nth-child(3) .owner-stat-icon,.owner-stat:nth-child(4) .owner-stat-icon,.owner-stat:nth-child(5) .owner-stat-icon{background:#4a2936!important;color:#ff9a68!important;border:1px solid #895146!important}
+.owner-status-row i,.owner-demand-track i,.owner-bar-track span,.owner-bar-track span.is-today{background:linear-gradient(90deg,#f05226,#ffab76)!important}
+.owner-operation-card>span,.owner-operation-card>span.is-connected{background:#46283a!important;color:#ffad84!important;border-color:#885248!important}
+.owner-payment-warning,.owner-finance-unavailable,.owner-followup-message,.owner-gateway-status,.owner-live-status,.owner-live-error{background:#302033!important;border-color:#61475d!important;color:#fff9fc!important}
+.owner-live-dot{background:#ff8a56!important;box-shadow:0 0 14px #ff6a3590!important}
+.owner-portal-links a,.legal-links a,.legal-links button{box-shadow:0 5px 0 #120b15,0 13px 24px #08050d60}
+.owner-checklist-list li b,.owner-checklist-list li b.is-required{background:#ff7542!important;color:#fff!important}
+.owner-dashboard-content .owner-checklist-controls select,.requirement-case select{background:#170f1b!important;border-color:#59445d!important;color:#fff9fc!important}
+.whatsapp-detail-consent{background:#302033!important;border-color:#674b60!important;color:#fff9fc!important}
+.upload-list .upload-zone input[type=file]{background:#1c1320!important;color:#fff9fc!important;border-color:#59445d!important}
+.upload-list .upload-zone input[type=file]::file-selector-button{background:#49303e!important;color:#fff!important;border-color:#79515b!important}
+.owner-settings-rates input,.owner-settings-rates input:focus{background:#170f1b!important;color:#fff9fc!important;border-color:#59445d!important}
+.owner-dashboard-section .owner-record-card,.owner-dashboard-section .owner-insight-panel{background:linear-gradient(145deg,#2b1d30,#211625)!important}
+.owner-insight-panel>strong,.owner-queue-column>strong,.owner-demand-row>b,.owner-form-result{color:#ffb08a!important}
+.customer-dashboard-header,.customer-section-heading,.customer-files-heading,.owner-page-title,.owner-top-title{color:#fff9fc!important}
+.customer-account-portal .customer-document-row,.customer-file-row,.customer-file-row>span{background:#2b1d30!important;border-color:#594159!important;color:#fff9fc!important}
+.customer-account-portal .customer-document-row .customer-file-link,.customer-account-portal .customer-file-link{color:#ffad84!important}
+.customer-summary-card>span{color:#e7dce8!important}
+.customer-profile-pill{background:#392438!important;color:#ffbc9d!important}
+.customer-account-nav button span{color:#ffad84!important}
+.modal-form p,.modal-form ul,.modal-form small,.upload-result,.required-docs>b,.required-docs small,.upload-list>b,.payment-success-service,.payment-success-amount,.payment-success-receipt b,.fee-breakdown .fee-total,.fee-breakdown .fee-total strong{color:#fff9fc!important}
+.modal-close:hover{background:#50303c!important;border-color:#ff8a56!important}
+.csc-chat-launch,.csc-chat-mark{background:linear-gradient(145deg,#ff9a68,#df4d22)!important;color:#fff!important;border-color:#ffb18a!important}
+.csc-chat-panel{background:#211625!important;border-color:#704c65!important}
+.csc-chat-header{background:linear-gradient(145deg,#593044,#2a1a2c)!important;color:#fff!important}
+.csc-chat-title-wrap small,.csc-chat-privacy{color:#e4d7e5!important}
+.csc-chat-close,.csc-chat-clear,.csc-chat-action,.csc-chat-quick button{background:#36243a!important;border-color:#604764!important;color:#fff!important}
+.csc-chat-message p{background:#322237!important;border-color:#554057!important;color:#fff!important}
+.csc-chat-message.is-user p{background:#64363b!important;border-color:#985342!important;color:#fff!important}
+.csc-chat-form{background:#201522!important;border-color:#523a52!important}
+.csc-chat-privacy{background:#2b1d30!important}
+
+/* Doorstep flow, legal pages, notices and feedback */
+.doorstep.booking{background:transparent!important;color:#fff!important}
+.doorstep-hero{background:linear-gradient(115deg,#281a2c,#211525 58%,#352136)!important;border-color:#624459!important;box-shadow:inset 0 1px #ffffff1a,0 18px 0 #100a13,0 38px 70px #08050d70}
+.doorstep .booking-copy .eyebrow,.doorstep-section-heading>span,.doorstep-detail-kicker,.doorstep-local-note>span,.doorstep-services li:before{color:var(--ember-light)!important}
+.doorstep .booking-copy h2,.doorstep-section-heading h3,.doorstep-steps h4,.doorstep-fee-card>strong,.doorstep-time-card h4,.booking-form-heading h3{color:#fff9fc!important}
+.doorstep .booking-copy>p,.doorstep-local-note,.doorstep-card-location,.doorstep-steps p,.doorstep-fee-card>p,.doorstep-time-card p,.doorstep-services li,.doorstep-independent,.booking-form-heading p,.doorstep .booking-form label,.doorstep .booking-form .form-consent{color:#e1d6e3!important}
+.doorstep-hero-card{background:radial-gradient(circle at 85% 10%,#784044 0,#432639 36%,#201522 82%)!important;border-color:#a2564d!important;box-shadow:inset 0 1px #ffffff24,0 14px 0 #100a13,0 32px 56px #08050d80}
+.doorstep-house-icon,.doorstep-step-icon,.doorstep-detail-icon{background:#45263a!important;color:var(--ember-light)!important;border:1px solid #80505c!important}
+.doorstep-card-kicker{color:#ffc0a0!important}
+.doorstep-steps li,.doorstep-fee-card,.doorstep-time-card,.doorstep-services{background:linear-gradient(145deg,#2c1e31,#211625)!important;border-color:#4f3a53!important}
+.doorstep-fee-card>strong{border-color:#59445c!important}
+.doorstep .booking-form{background:linear-gradient(145deg,#2c1e31,#211625)!important;border-color:#63465e!important}
+.doorstep .booking-form input,.doorstep .booking-form select,.doorstep .booking-form output{background:#170f1b!important;border-color:#59445d!important;color:#fff9fc!important}
+.doorstep .booking-form .form-consent input{accent-color:var(--ember)!important}
+.fee-quote,.payment-stage-note,.local-file-note,.no-upload-needed,.required-docs #requirement-list li,.doc-status,.flow-steps span,.payment-success-receipt,.checkout-v2 .preview-note,.checkout-v2 .form-consent,.form-consent,.whatsapp-detail-consent,.cookie-banner,.offer-banner{background:#2b1d30!important;border-color:#584056!important;color:#fff9fc!important}
+.fee-quote p,.fee-quote small,.payment-stage-note strong,.required-docs small,.upload-zone small,.local-file-note,.checkout-v2 .form-consent,.form-consent,.whatsapp-consent-card>p,.whatsapp-consent-note,.cookie-banner p,.offer-banner p{color:#e1d6e3!important}
+.upload-zone{background:#26192b!important;border-color:#74505f!important;color:#fff!important;box-shadow:inset 0 1px #ffffff14,0 9px 0 #120b15,0 20px 34px #08050d60}
+.upload-zone.field-invalid,body input.field-invalid,body select.field-invalid,body textarea.field-invalid,.field-invalid{border-color:#ff805f!important;box-shadow:0 0 0 3px #ff644533!important}
+.field-validation-error,.owner-error,.owner-form-result[data-state="error"]{color:#ff9a80!important}
+.field-validation-success,.owner-payment-saved,.owner-live-status.is-connected,.is-verified{color:#a9edc1!important}
+.toast{background:#2b1d30!important;border:1px solid #805146!important;color:#fff!important;box-shadow:0 15px 0 #100a13,0 30px 60px #08050d90}
+.cookie-banner{box-shadow:0 12px 0 #100a13,0 24px 45px #08050d80}
+.cookie-banner a,.legal-links a,.form-consent a,.legal-card a,.opportunity-card a,.owner-source-link{color:var(--ember-light)!important}
+.offer-banner{background:linear-gradient(115deg,#321e31,#5b3038)!important;color:#fff!important}
+.offer-banner a{background:linear-gradient(145deg,#ff9a68,#e85224)!important;color:#fff!important;border-color:#ffad83!important}
+.payment-success{background:linear-gradient(145deg,#2f1e31,#211525)!important;color:#fff!important}
+.payment-success-receipt{background:#352438!important;border-color:#594159!important}
+.legal-hero{background:radial-gradient(ellipse at 80% 0,#643446,#28192b 70%,#160e19)!important;color:#fff!important}
+.legal-hero p{color:#eee1eb!important}
+.legal-nav,.legal-card,.dpdp-language,.dpdp-sources,.legal-notice,.dpdp-status{background:linear-gradient(145deg,#2b1d30,#211625)!important;color:#fff!important;border-color:#503a53!important;box-shadow:inset 0 1px #ffffff12,0 9px 0 #120b15,0 22px 35px #08050d55}
+.legal-nav a,.legal-card h2,.legal-card h3,.legal-card p,.legal-card li,.legal-notice,.dpdp-sources,.dpdp-status{color:#fff9fc!important}
+.legal-nav a:hover{background:#43283a!important}
+.legal-contact a{background:linear-gradient(145deg,#ff9a68,#e85224)!important;color:#fff!important}
+
+/* Dimensional surfaces and smooth motion */
+.corner-card,.document-card,.steps-grid article,.opportunity-card,.review-form,.booking-form,.application-panel,.customer-summary-card,.customer-account-card,.customer-application-card,.owner-stat,.owner-chart-panel,.owner-dashboard-section,.owner-record-card,.owner-insight-panel,.doorstep-hero-card,.doorstep-steps li,.doorstep-fee-card,.doorstep-time-card,.checkout-card,.otp-card{transform-style:preserve-3d;transition:transform .28s ease,border-color .25s ease,box-shadow .28s ease}
+@media(hover:hover){.document-card:hover,.steps-grid article:hover,.opportunity-card:hover,.customer-application-card:hover{transform:perspective(1000px) translateY(-5px) rotateX(1deg) rotateY(-1deg)}.owner-stat:hover,.owner-chart-panel:hover,.owner-dashboard-section:hover,.customer-summary-card:hover,.customer-account-card:hover{transform:perspective(1100px) translateY(-3px) rotateX(.6deg)}}
+.hero-art img{box-shadow:0 14px 0 #100a13,0 32px 72px #08050d99,0 0 42px #ff6a3524}
+.doorstep-hero-card::after,.checkout-card::after,.otp-card::after{position:absolute;inset:0;pointer-events:none;border-radius:inherit;content:"";background:linear-gradient(135deg,#ffffff12,transparent 38%,#ff6a3508 78%,transparent)}
+.corner-card,.document-card,.opportunity-card,.owner-stat,.customer-account-card,.customer-summary-card{position:relative;overflow:hidden}
+.document-card:before,.opportunity-card:before{position:absolute;inset:0;pointer-events:none;content:"";border-radius:inherit;background:linear-gradient(135deg,#ffffff0c,transparent 44%)}
+@media(prefers-reduced-motion:reduce){body::before{display:none}.corner-card,.document-card,.steps-grid article,.opportunity-card,.review-form,.booking-form,.application-panel,.customer-summary-card,.customer-account-card,.customer-application-card,.owner-stat,.owner-chart-panel,.owner-dashboard-section,.owner-record-card,.owner-insight-panel,.doorstep-hero-card,.doorstep-steps li,.doorstep-fee-card,.doorstep-time-card,.checkout-card,.otp-card{transition:none!important;transform:none!important}}
