@@ -31,11 +31,11 @@
       account: 'Sign in or create your customer account from Login / Register. After sign-in, open My account to edit your profile, track requests and manage your own documents.',
       password: 'Use Forgot password on the sign-in screen. A reset link can be sent only to a verified recovery email on the account. Never share your password or reset link in chat.',
       news: 'Open Punjab News for links to government recruitment, scholarship and scheme notices. Check the issuing department’s page for current eligibility and last dates.',
-      privacyAnswer: 'Your requests and uploaded files stay in your signed-in website account. This chatbot does not send or save messages. A separate optional consent is required before your name, mobile and selected service can be shared with Punjab CSC over WhatsApp; files, identity details and message notes are excluded.',
-      contact: 'Punjab CSC is in Chhajli, Sunam and is open 24 hours. You can open WhatsApp support yourself using the contact link; the chatbot will not open it automatically.',
+      privacyAnswer: 'All forms, account details and uploaded documents stay on this website. The owner receives generic alerts only; customer information and files are never sent to WhatsApp.',
+      contact: 'Punjab CSC is in Sangrur, Punjab. For general questions, use the Customer Care section. Keep applications, documents and personal details on this website.',
       fallback: 'I can help with services, checklists, fee estimates, home visits, Punjab notices and account basics. Do not share OTPs, passwords or identity numbers. For a private account issue, sign in or contact Punjab CSC.',
       quick: [['Find a service', 'service'], ['Home visit', 'home'], ['Fees', 'fees'], ['My account', 'account']],
-      actions: { documents: 'Browse services', home: 'Request a home visit', account: 'Open My account', news: 'Open Punjab News', whatsapp: 'Open WhatsApp support' }
+      actions: { documents: 'Browse services', home: 'Request a home visit', account: 'Open My account', news: 'Open Punjab News' }
     },
     pa: {
       subtitle: 'ਪੰਜਾਬ CSC ਵੈੱਬਸਾਈਟ ਗਾਈਡ', placeholder: 'ਸੇਵਾ ਬਾਰੇ ਪੁੱਛੋ…', send: 'ਸੁਨੇਹਾ ਭੇਜੋ', clear: 'ਚੈਟ ਸਾਫ਼ ਕਰੋ',
@@ -48,11 +48,11 @@
       account: 'Login / Register ਰਾਹੀਂ ਗਾਹਕ ਖਾਤਾ ਖੋਲ੍ਹੋ। ਲਾਗਇਨ ਤੋਂ ਬਾਅਦ My account ਵਿੱਚ ਆਪਣੀ ਪ੍ਰੋਫ਼ਾਈਲ, ਬੇਨਤੀਆਂ ਅਤੇ ਆਪਣੇ ਦਸਤਾਵੇਜ਼ ਸੰਭਾਲੋ।',
       password: 'ਲਾਗਇਨ ਪੇਜ ਤੇ Forgot password ਵਰਤੋ। ਰੀਸੈੱਟ ਲਿੰਕ ਸਿਰਫ਼ ਖਾਤੇ ਦੀ verified recovery email ਤੇ ਆ ਸਕਦਾ ਹੈ। ਆਪਣਾ ਪਾਸਵਰਡ ਜਾਂ ਲਿੰਕ ਚੈਟ ਵਿੱਚ ਨਾ ਭੇਜੋ।',
       news: 'Punjab News ਵਿੱਚ ਸਰਕਾਰੀ ਭਰਤੀ, ਸਕਾਲਰਸ਼ਿਪ ਅਤੇ ਸਕੀਮਾਂ ਦੇ ਲਿੰਕ ਵੇਖੋ। ਆਖ਼ਰੀ ਮਿਤੀ ਅਤੇ ਯੋਗਤਾ ਜਾਰੀ ਕਰਨ ਵਾਲੇ ਵਿਭਾਗ ਤੋਂ ਜਾਂਚੋ।',
-      privacyAnswer: 'ਤੁਹਾਡੀਆਂ ਬੇਨਤੀਆਂ ਅਤੇ ਫਾਈਲਾਂ ਲਾਗਇਨ ਕੀਤੇ ਵੈੱਬਸਾਈਟ ਖਾਤੇ ਵਿੱਚ ਰਹਿੰਦੀਆਂ ਹਨ। ਇਹ ਚੈਟਬੋਟ ਸੁਨੇਹੇ ਨਾ ਸੇਵ ਕਰਦਾ ਹੈ ਨਾ ਭੇਜਦਾ ਹੈ। WhatsApp ਉੱਤੇ ਸਿਰਫ਼ ਨਾਮ, ਮੋਬਾਈਲ ਅਤੇ ਚੁਣੀ ਸੇਵਾ ਸਾਂਝੀ ਕਰਨ ਲਈ ਵੱਖਰੀ ਮਨਜ਼ੂਰੀ ਲੋੜੀਂਦੀ ਹੈ; ਫਾਈਲਾਂ, ID ਜਾਣਕਾਰੀ ਅਤੇ ਸੁਨੇਹੇ ਦੀ ਲਿਖਤ ਨਹੀਂ ਭੇਜੀ ਜਾਂਦੀ।',
-      contact: 'Punjab CSC ਛਾਜਲੀ, ਸੁਨਾਮ ਵਿੱਚ ਹੈ ਅਤੇ 24 ਘੰਟੇ ਖੁੱਲ੍ਹਾ ਹੈ। WhatsApp ਸਹਾਇਤਾ ਦਾ ਲਿੰਕ ਤੁਸੀਂ ਆਪ ਖੋਲ੍ਹ ਸਕਦੇ ਹੋ; ਚੈਟਬੋਟ ਆਪਣੇ ਆਪ ਨਹੀਂ ਖੋਲ੍ਹੇਗਾ।',
+      privacyAnswer: 'ਤੁਹਾਡੇ ਫਾਰਮ, ਖਾਤੇ ਦੀ ਜਾਣਕਾਰੀ ਅਤੇ ਅੱਪਲੋਡ ਕੀਤੀਆਂ ਫਾਈਲਾਂ ਇਸ ਵੈੱਬਸਾਈਟ ਤੇ ਹੀ ਰਹਿੰਦੀਆਂ ਹਨ। ਮਾਲਕ ਨੂੰ ਸਿਰਫ਼ ਆਮ ਅਲਰਟ ਮਿਲਦਾ ਹੈ; ਗਾਹਕ ਦੀ ਜਾਣਕਾਰੀ ਜਾਂ ਫਾਈਲਾਂ WhatsApp ਤੇ ਨਹੀਂ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ।',
+      contact: 'Punjab CSC ਸੰਗਰੂਰ, ਪੰਜਾਬ ਵਿੱਚ ਹੈ। ਆਮ ਪੁੱਛਗਿੱਛ ਲਈ Customer Care ਭਾਗ ਵਰਤੋ। ਅਰਜ਼ੀਆਂ, ਦਸਤਾਵੇਜ਼ ਅਤੇ ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਇਸ ਵੈੱਬਸਾਈਟ ਤੇ ਹੀ ਰੱਖੋ।',
       fallback: 'ਮੈਂ ਸੇਵਾਵਾਂ, ਚੈੱਕਲਿਸਟ, ਫੀਸ ਅੰਦਾਜ਼ੇ, ਘਰ ਸੇਵਾ, ਪੰਜਾਬ ਨੋਟਿਸ ਅਤੇ ਖਾਤੇ ਬਾਰੇ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ। OTP, ਪਾਸਵਰਡ ਜਾਂ ID ਨੰਬਰ ਨਾ ਲਿਖੋ। ਨਿੱਜੀ ਖਾਤੇ ਦੀ ਮਦਦ ਲਈ ਲਾਗਇਨ ਕਰੋ ਜਾਂ Punjab CSC ਨਾਲ ਸੰਪਰਕ ਕਰੋ।',
       quick: [['ਸੇਵਾ ਲੱਭੋ', 'service'], ['ਘਰ ਸੇਵਾ', 'home'], ['ਫੀਸ', 'fees'], ['ਮੇਰਾ ਖਾਤਾ', 'account']],
-      actions: { documents: 'ਸੇਵਾਵਾਂ ਵੇਖੋ', home: 'ਘਰ ਸੇਵਾ ਮੰਗੋ', account: 'ਮੇਰਾ ਖਾਤਾ ਖੋਲ੍ਹੋ', news: 'ਪੰਜਾਬ ਨਿਊਜ਼', whatsapp: 'WhatsApp ਸਹਾਇਤਾ ਖੋਲ੍ਹੋ' }
+      actions: { documents: 'ਸੇਵਾਵਾਂ ਵੇਖੋ', home: 'ਘਰ ਸੇਵਾ ਮੰਗੋ', account: 'ਮੇਰਾ ਖਾਤਾ ਖੋਲ੍ਹੋ', news: 'ਪੰਜਾਬ ਨਿਊਜ਼' }
     },
     hi: {
       subtitle: 'पंजाब CSC वेबसाइट गाइड', placeholder: 'सेवा के बारे में पूछें…', send: 'संदेश भेजें', clear: 'चैट साफ़ करें',
@@ -65,11 +65,11 @@
       account: 'Login / Register से ग्राहक खाता बनाएँ। लॉगिन के बाद My account में अपनी प्रोफ़ाइल, अनुरोध और अपने दस्तावेज़ प्रबंधित करें।',
       password: 'साइन-इन पेज पर Forgot password चुनें। रीसेट लिंक केवल खाते के verified recovery email पर भेजा जा सकता है। पासवर्ड या लिंक चैट में न दें।',
       news: 'Punjab News में सरकारी भर्ती, छात्रवृत्ति और योजनाओं के लिंक देखें। अंतिम तारीख और पात्रता जारी करने वाले विभाग से जाँचें।',
-      privacyAnswer: 'आपके अनुरोध और अपलोड की गई फाइलें आपके साइन-इन वेबसाइट खाते में रहती हैं। यह चैटबोट संदेश सेव या भेजता नहीं है। WhatsApp पर केवल नाम, मोबाइल और चुनी सेवा साझा करने के लिए अलग सहमति चाहिए; फाइलें, ID जानकारी और संदेश का विवरण नहीं भेजा जाता।',
-      contact: 'Punjab CSC छाजली, सुनाम में है और 24 घंटे खुला है। WhatsApp सहायता लिंक आप स्वयं खोल सकते हैं; चैटबोट इसे अपने आप नहीं खोलेगा।',
+      privacyAnswer: 'आपके फॉर्म, खाते की जानकारी और अपलोड की गई फाइलें इसी वेबसाइट पर रहती हैं। मालिक को केवल सामान्य अलर्ट मिलता है; ग्राहक की जानकारी या फाइलें WhatsApp पर नहीं भेजी जातीं।',
+      contact: 'Punjab CSC está en Sangrur, Punjab. Para consultas generales, usa la sección Customer Care. Mantén aquí las solicitudes, documentos y datos personales.',
       fallback: 'मैं सेवाओं, चेकलिस्ट, शुल्क अनुमान, होम विज़िट, पंजाब नोटिस और खाते की जानकारी दे सकता हूँ। OTP, पासवर्ड या ID नंबर न लिखें। निजी खाते की मदद के लिए लॉगिन करें या Punjab CSC से संपर्क करें।',
       quick: [['सेवा खोजें', 'service'], ['होम विज़िट', 'home'], ['शुल्क', 'fees'], ['मेरा खाता', 'account']],
-      actions: { documents: 'सेवाएँ देखें', home: 'होम विज़िट अनुरोध', account: 'My account खोलें', news: 'Punjab News खोलें', whatsapp: 'WhatsApp सहायता खोलें' }
+      actions: { documents: 'सेवाएँ देखें', home: 'होम विज़िट अनुरोध', account: 'My account खोलें', news: 'Punjab News खोलें' }
     }
   };
 
@@ -90,7 +90,7 @@
         panel.hidden = true;
         launch.setAttribute('aria-expanded', 'false');
         if (action === 'account') document.querySelector('#account-open')?.click();
-        else if (action === 'whatsapp') window.open('https://wa.me/917986630948', '_blank', 'noopener,noreferrer');
+
         else document.querySelector(action === 'documents' ? '#documents' : action === 'home' ? '#booking' : '#opportunities')?.scrollIntoView({ behavior: 'smooth' });
       });
       row.append(button);
@@ -111,7 +111,7 @@
     if (/\b(home|visit|house|distance|km|kilomet|ghar|ਘਰ|ਘਰੇ|ਕਿਲੋਮੀਟਰ|घर|किलोमीटर|भेंट)\b/.test(text)) return { text: currentCopy().home, action: 'home' };
     if (/\b(job|recruit|scholarship|scheme|news|vacancy|last date|deadline)\b|ਨੌਕਰੀ|ਭਰਤੀ|ਸਕਾਲਰਸ਼ਿਪ|ਯੋਜਨਾ|ਨਿਊਜ਼|नौकरी|भर्ती|छात्रवृत्ति|योजना/.test(text)) return { text: currentCopy().news, action: 'news' };
     if (/\b(privacy|secure|security|data|whatsapp|documents private)\b|ਪਰਾਈਵੇਸੀ|ਨਿੱਜੀ|ਸੁਰੱਖਿਆ|ਡਾਟਾ|ਦਸਤਾਵੇਜ਼|गोपनीयता|निजी|सुरक्षा|डेटा|दस्तावेज/.test(text)) return { text: currentCopy().privacyAnswer };
-    if (/\b(contact|phone|number|whatsapp|call|help)\b|ਸੰਪਰਕ|ਫੋਨ|ਮਦਦ|ਸਹਾਇਤਾ|संपर्क|फोन|मदद|सहायता/.test(text)) return { text: currentCopy().contact, action: 'whatsapp' };
+    if (/\b(contact|phone|number|whatsapp|call|help)\b|ਸੰਪਰਕ|ਫੋਨ|ਮਦਦ|ਸਹਾਇਤਾ|संपर्क|फोन|मदद|सहायता/.test(text)) return { text: currentCopy().contact };
     if (/\b(service|document|certificate|apply|application|upload|checklist|paper|required|proof)\b|ਸੇਵਾ|ਸਰਟੀਫਿਕੇਟ|ਅਪਲਾਈ|ਦਸਤਾਵੇਜ਼|ਕਾਗਜ਼|ਕਾਗਜ਼|ਲੋੜੀਂਦੇ|सेवा|प्रमाणपत्र|आवेदन|दस्तावेज|कागज़|ज़रूरी/.test(text)) return { text: currentCopy().service, action: 'documents' };
     if (/\b(hi|hello|hey|sat sri akal|namaste)\b|ਸਤ ਸ੍ਰੀ ਅਕਾਲ|ਨਮਸਤੇ|नमस्ते/.test(text)) return { text: currentCopy().greeting };
     return { text: currentCopy().fallback };

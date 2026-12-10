@@ -73,9 +73,7 @@ function apiHeaders(key: string) {
   };
 }
 
-function safeText(value: unknown, maxLength: number) {
-  return String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength);
-}
+
 
 async function requestAllowed(serviceKey: string, userId: string) {
   const cryptoKey = await crypto.subtle.importKey(
@@ -107,23 +105,23 @@ async function claimDispatch(serviceKey: string, applicationId: string, userId: 
   const insert = await fetch(base, {
     method: 'POST',
     headers: { ...apiHeaders(serviceKey), Prefer: 'return=minimal' },
-    body: JSON.stringify({ application_id: applicationId, user_id: userId, consent_version: 'limited-summary-v1', delivery_status: 'sending' }),
+    body: JSON.stringify({ application_id: applicationId, user_id: userId, delivery_status: 'sending' }),
     cache: 'no-store',
   }).catch(() => null);
   if (insert?.ok) return 'claimed';
-  if (insert?.status !== 409) throw new Error('consent_record_unavailable');
+  if (insert?.status !== 409) throw new Error('alert_record_unavailable');
 
   const query = new URLSearchParams({ select: 'delivery_status', application_id: `eq.${applicationId}`, user_id: `eq.${userId}`, limit: '1' });
   const existingResponse = await fetch(`${base}?${query}`, { headers: apiHeaders(serviceKey), cache: 'no-store' });
   const rows = existingResponse.ok ? await existingResponse.json().catch(() => []) : null;
-  if (!Array.isArray(rows) || rows.length !== 1) throw new Error('consent_record_unavailable');
+  if (!Array.isArray(rows) || rows.length !== 1) throw new Error('alert_record_unavailable');
   if (rows[0].delivery_status === 'sent') return 'already_sent';
   if (rows[0].delivery_status !== 'failed') return 'already_processing';
 
   const retry = await fetch(`${base}?application_id=eq.${encodeURIComponent(applicationId)}&user_id=eq.${encodeURIComponent(userId)}&delivery_status=eq.failed`, {
     method: 'PATCH',
     headers: { ...apiHeaders(serviceKey), Prefer: 'return=representation' },
-    body: JSON.stringify({ delivery_status: 'sending', consent_version: 'limited-summary-v1', consented_at: new Date().toISOString(), sent_at: null }),
+    body: JSON.stringify({ delivery_status: 'sending', sent_at: null }),
     cache: 'no-store',
   });
   const retryRows = retry.ok ? await retry.json().catch(() => []) : [];
@@ -140,19 +138,19 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (!origin || !allowedOrigins.has(origin)) return json(403, { sent: false, error: 'Website origin is not allowed.' }, origin);
   if (!(request.headers.get('content-type') || '').toLowerCase().includes('application/json')) return json(415, { sent: false, error: 'Request must use JSON.' }, origin);
 
-  let payload: { requestId?: unknown; consent?: unknown };
+  let payload: { requestId?: unknown };
   try {
     const raw = await readBody(request);
     if (raw === null) return json(413, { sent: false, error: 'Request body is too large.' }, origin);
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return json(400, { sent: false, error: 'Request must be a JSON object.' }, origin);
-    payload = parsed as { requestId?: unknown; consent?: unknown };
+    payload = parsed as { requestId?: unknown };
   } catch {
     return json(400, { sent: false, error: 'Request body is invalid.' }, origin);
   }
   const applicationId = typeof payload.requestId === 'string' ? payload.requestId : '';
-  if (payload.consent !== true || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
-    return json(400, { sent: false, error: 'Explicit consent and a valid request reference are required.' }, origin);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
+    return json(400, { sent: false, error: 'A valid website request reference is required.' }, origin);
   }
 
   const token = (request.headers.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1] || '';
@@ -181,7 +179,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   const template = Deno.env.get('WHATSAPP_REQUEST_TEMPLATE') || '';
   const templateLanguage = Deno.env.get('WHATSAPP_REQUEST_TEMPLATE_LANGUAGE') || 'en_US';
   const graphVersion = Deno.env.get('WHATSAPP_GRAPH_VERSION') || 'v27.0';
-  if (!alertToken || !phoneNumberId || !recipient || !template) return json(503, { sent: false, reason: 'not_configured', error: 'Consent-based WhatsApp follow-up is not connected yet.' }, origin);
+  if (!alertToken || !phoneNumberId || !recipient || !template) return json(503, { sent: false, reason: 'not_configured', error: 'Generic WhatsApp alerts are not connected yet.' }, origin);
   if (recipient !== '917986630948' || !/^[0-9]+$/.test(phoneNumberId) || !/^[a-z0-9_]{1,512}$/.test(template)
     || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(templateLanguage) || !/^v\d+\.\d+$/.test(graphVersion)) {
     return json(503, { sent: false, reason: 'invalid_configuration', error: 'WhatsApp follow-up settings need correction.' }, origin);
@@ -193,10 +191,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
   } catch {
     return json(503, { sent: false, error: 'WhatsApp alert protection is temporarily unavailable.' }, origin);
   }
-  if (!allowed) return json(429, { sent: false, error: 'Too many WhatsApp follow-up alerts. Try again later.' }, origin);
+  if (!allowed) return json(429, { sent: false, error: 'Too many generic WhatsApp alerts. Try again later.' }, origin);
 
   const serviceHeaders = apiHeaders(serviceKey);
-  const applicationQuery = new URLSearchParams({ select: 'id,service,applicant_name,mobile', id: `eq.${applicationId}`, owner_id: `eq.${userId}`, limit: '1' });
+  const applicationQuery = new URLSearchParams({ select: 'id', id: `eq.${applicationId}`, owner_id: `eq.${userId}`, limit: '1' });
   const applicationResponse = await fetch(`${supabaseUrl}/rest/v1/customer_applications?${applicationQuery}`, {
     headers: serviceHeaders,
     cache: 'no-store',
@@ -204,17 +202,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (!applicationResponse?.ok) return json(503, { sent: false, error: 'Could not verify your saved request.' }, origin);
   const applications = await applicationResponse.json().catch(() => []);
   if (!Array.isArray(applications) || applications.length !== 1) return json(404, { sent: false, error: 'This saved request was not found in your account.' }, origin);
-  const application = applications[0];
-  const name = safeText(application.applicant_name, 120);
-  const mobile = String(application.mobile || '').replace(/\D/g, '').slice(0, 10);
-  const service = safeText(application.service, 180);
-  if (!name || !/^[6-9][0-9]{9}$/.test(mobile) || !service) return json(400, { sent: false, error: 'The saved request does not have valid contact details.' }, origin);
+  // The application is ownership-checked by ID only. Never read customer fields for WhatsApp.
 
   let claim: string;
   try {
     claim = await claimDispatch(serviceKey, applicationId, userId);
   } catch {
-    return json(503, { sent: false, error: 'Could not safely record your WhatsApp consent.' }, origin);
+    return json(503, { sent: false, error: 'Could not safely record the generic WhatsApp alert.' }, origin);
   }
   if (claim === 'already_sent') return json(200, { sent: false, reason: 'already_sent' }, origin);
   if (claim === 'already_processing') return json(200, { sent: false, reason: 'already_processing' }, origin);
@@ -233,7 +227,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
           language: { code: templateLanguage },
           components: [{
             type: 'body',
-            parameters: [name, mobile, service].map((text) => ({ type: 'text', text })),
+            parameters: ['New website request', 'Sign in to the owner dashboard', 'No customer details were sent'].map((text) => ({ type: 'text', text })),
           }],
         },
       }),
@@ -244,7 +238,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   if (!messageResponse.ok) {
     await updateDispatch(serviceKey, applicationId, { delivery_status: 'failed' }).catch(() => {});
-    return json(502, { sent: false, error: 'WhatsApp could not confirm the alert. Your request and files remain on the website.' }, origin);
+    return json(502, { sent: false, error: 'WhatsApp could not confirm the generic owner alert. The request and files remain on the website.' }, origin);
   }
   await updateDispatch(serviceKey, applicationId, { delivery_status: 'sent', sent_at: new Date().toISOString() }).catch(() => {});
   return json(200, { sent: true }, origin);

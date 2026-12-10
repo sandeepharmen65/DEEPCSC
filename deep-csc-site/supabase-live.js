@@ -473,8 +473,8 @@
     return result;
   }
 
-  async function notifyOwnerOfConsentedRequest(requestId) {
-    if (!account || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account before sharing request details.');
+  async function notifyOwnerOfWebsiteRequest(requestId) {
+    if (!account || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account before requesting a generic owner alert.');
     const id = String(requestId || '');
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
       throw new Error('This request reference is not valid. Your request remains saved on the website.');
@@ -482,14 +482,52 @@
     const response = await fetch(url + '/functions/v1/notify-consented-application', {
       method: 'POST',
       headers: { apikey: key, Authorization: 'Bearer ' + await getToken(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestId: id, consent: true }),
+      body: JSON.stringify({ requestId: id }),
       cache: 'no-store'
     });
     const result = await response.json().catch(() => ({}));
     if (response.status === 503 && result.reason === 'not_configured') return { sent: false, reason: 'not_configured' };
     if (response.status === 429) throw new Error('WhatsApp alerts are temporarily limited. Your request remains saved on the website.');
-    if (!response.ok) throw new Error(result.error || 'The WhatsApp alert could not be confirmed. Your request remains saved on the website.');
+    if (!response.ok) throw new Error(result.error || 'The generic owner alert could not be confirmed. Your request remains saved on the website.');
     return result;
+  }
+
+  async function listPublicCustomerReviews() {
+    return request('/rest/v1/customer_reviews?select=id,display_name,rating,review_text,created_at&moderation_status=eq.approved&public_consent=eq.true&rating=gte.4&order=created_at.desc&limit=12', { auth: false });
+  }
+
+  async function submitCustomerReview(input) {
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with your customer account before submitting a review.');
+    const displayName = String(input.displayName || '').trim();
+    const reviewText = String(input.reviewText || '').trim();
+    const rating = Number(input.rating);
+    const words = reviewText.split(/\s+/).filter(Boolean).length;
+    if (!displayName || displayName.length > 80) throw new Error('Enter a display name up to 80 characters.');
+    if (![4, 5].includes(rating)) throw new Error('Choose a 4-star or 5-star rating.');
+    if (reviewText.length < 1 || reviewText.length > 3000 || words < 50) throw new Error('Write at least 50 words, up to 3,000 characters.');
+    if (input.publicConsent !== true) throw new Error('Please agree before your review can be considered for public display.');
+    return request('/rest/v1/customer_reviews', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: { customer_id: account.id, display_name: displayName, rating, review_text: reviewText, public_consent: true, moderation_status: 'pending' }
+    });
+  }
+
+  async function listOwnerCustomerReviews() {
+    requireOwnerAal2();
+    return request('/rest/v1/customer_reviews?select=id,display_name,rating,review_text,public_consent,moderation_status,created_at&moderation_status=eq.pending&order=created_at.asc&limit=100');
+  }
+
+  async function moderateCustomerReview(reviewId, moderationStatus) {
+    requireOwnerAal2();
+    const id = String(reviewId || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new Error('Review reference is not valid.');
+    if (!['approved', 'rejected'].includes(moderationStatus)) throw new Error('Choose approve or reject.');
+    return request('/rest/v1/customer_reviews?id=eq.' + encodeURIComponent(id) + '&moderation_status=eq.pending', {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: { moderation_status: moderationStatus }
+    });
   }
 
   async function listApplications() {
@@ -1014,7 +1052,11 @@
     restoreMyDocument,
     createMyDocumentLink,
     notifyOwnerOfNewCustomer,
-    notifyOwnerOfConsentedRequest,
+    notifyOwnerOfWebsiteRequest,
+    listPublicCustomerReviews,
+    submitCustomerReview,
+    listOwnerCustomerReviews,
+    moderateCustomerReview,
     listApplications,
     downloadCustomerDocument,
     deleteApplication,

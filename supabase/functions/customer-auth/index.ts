@@ -123,6 +123,17 @@ async function consumeLimit(address: string, mode: string) {
   return true;
 }
 
+async function loginLockoutRequest(rpcName: string, usernameHash: string) {
+  const { response, data } = await serviceRequest(`/rest/v1/rpc/${rpcName}`, {
+    method: 'POST',
+    body: JSON.stringify({ p_username_hash: usernameHash })
+  });
+  if (!response.ok || typeof data !== 'boolean') {
+    throw new Error('Login lockout service is temporarily unavailable.');
+  }
+  return data;
+}
+
 Deno.serve(async (request) => {
   const origin = request.headers.get('origin');
   if (request.method === 'OPTIONS') {
@@ -156,6 +167,9 @@ Deno.serve(async (request) => {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return json({ error: 'Invalid request.' }, 400, origin);
     }
+    if (Object.keys(parsed).some((key) => !['mode', 'username', 'password', 'email'].includes(key))) {
+      return json({ error: 'Invalid request.' }, 400, origin);
+    }
     input = parsed as { mode?: unknown; username?: unknown; password?: unknown; email?: unknown };
   } catch {
     return json({ error: 'Invalid or oversized request. Send a small JSON body.' }, 400, origin);
@@ -173,6 +187,19 @@ Deno.serve(async (request) => {
     return json({ error: 'Use at least 12 characters with uppercase and lowercase letters, a number and a symbol.' }, 400, origin);
   }
 
+  const loginLockoutHash = mode === 'login'
+    ? await rateLimitKey(`customer-auth:login-lockout:${username}`)
+    : '';
+  if (mode === 'login') {
+    try {
+      if (await loginLockoutRequest('customer_auth_login_is_locked', loginLockoutHash)) {
+        return json({ error: 'Too many failed sign-in attempts. Wait 15 minutes before trying again.' }, 429, origin);
+      }
+    } catch {
+      return json({ error: 'Sign-in protection is temporarily unavailable. Try again shortly.' }, 503, origin);
+    }
+  }
+
   const clientAddress = request.headers.get('cf-connecting-ip')
     || request.headers.get('x-real-ip')
     || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -180,7 +207,7 @@ Deno.serve(async (request) => {
   try {
     const [ipAllowed, usernameAllowed] = await Promise.all([
       clientAddress === 'unknown' ? Promise.resolve(true) : consumeLimit(clientAddress, mode),
-      consumeLimit(`username:${username}`, mode)
+      mode === 'login' ? Promise.resolve(true) : consumeLimit(`username:${username}`, mode)
     ]);
     if (!ipAllowed || !usernameAllowed) return json({ error: 'Too many attempts. Wait a while and try again.' }, 429, origin);
   } catch {
@@ -245,13 +272,32 @@ Deno.serve(async (request) => {
     }
   } else {
     const lookup = await serviceRequest(`/rest/v1/customer_login_handles?select=user_id&username=eq.${encodeURIComponent(username)}&limit=1`);
-    if (!lookup.response.ok) return json({ error: 'Username or password is incorrect.' }, 401, origin);
+    if (!lookup.response.ok) return json({ error: 'Sign-in protection is temporarily unavailable. Try again shortly.' }, 503, origin);
     const userId = Array.isArray(lookup.data) ? String(lookup.data[0]?.user_id || '') : '';
-    if (!userId) return json({ error: 'Username or password is incorrect.' }, 401, origin);
+    if (!userId) {
+      try {
+        const locked = await loginLockoutRequest('record_customer_auth_login_failure', loginLockoutHash);
+        if (locked) return json({ error: 'Too many failed sign-in attempts. Wait 15 minutes before trying again.' }, 429, origin);
+      } catch {
+        return json({ error: 'Sign-in protection is temporarily unavailable. Try again shortly.' }, 503, origin);
+      }
+      return json({ error: 'Username or password is incorrect.' }, 401, origin);
+    }
     const authUserResult = await serviceRequest(`/auth/v1/admin/users/${encodeURIComponent(userId)}`);
     const authUser = authUserResult.data?.user || authUserResult.data;
     authEmail = authUserResult.response.ok ? String(authUser?.email || '').trim().toLowerCase() : '';
-    if (!authEmail) return json({ error: 'Username or password is incorrect.' }, 401, origin);
+    if (authUserResult.response.status === 404) {
+      try {
+        const locked = await loginLockoutRequest('record_customer_auth_login_failure', loginLockoutHash);
+        if (locked) return json({ error: 'Too many failed sign-in attempts. Wait 15 minutes before trying again.' }, 429, origin);
+      } catch {
+        return json({ error: 'Sign-in protection is temporarily unavailable. Try again shortly.' }, 503, origin);
+      }
+      return json({ error: 'Username or password is incorrect.' }, 401, origin);
+    }
+    if (!authUserResult.response.ok || !authEmail) {
+      return json({ error: 'Sign-in protection is temporarily unavailable. Try again shortly.' }, 503, origin);
+    }
   }
 
   const signedIn = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
@@ -262,7 +308,33 @@ Deno.serve(async (request) => {
   });
   const session = await signedIn.json().catch(() => null);
   if (!signedIn.ok || !session?.access_token || !session?.refresh_token) {
-    return json({ error: 'Username or password is incorrect.' }, 401, origin);
+    const authErrorCode = typeof session?.error_code === 'string'
+      ? session.error_code
+      : typeof session?.code === 'string' ? session.code : '';
+    if (mode === 'login' && authErrorCode === 'invalid_credentials') {
+      try {
+        const locked = await loginLockoutRequest('record_customer_auth_login_failure', loginLockoutHash);
+        if (locked) return json({ error: 'Too many failed sign-in attempts. Wait 15 minutes before trying again.' }, 429, origin);
+      } catch {
+        return json({ error: 'Sign-in protection is temporarily unavailable. Try again shortly.' }, 503, origin);
+      }
+    }
+    if (signedIn.status === 429) return json({ error: 'Too many attempts. Wait a while and try again.' }, 429, origin);
+    if (mode === 'login' && authErrorCode === 'invalid_credentials') {
+      return json({ error: 'Username or password is incorrect.' }, 401, origin);
+    }
+    return json({ error: 'Sign-in is temporarily unavailable. Try again shortly.' }, 503, origin);
+  }
+
+  if (mode === 'login' || mode === 'register') {
+    const usernameHash = mode === 'login'
+      ? loginLockoutHash
+      : await rateLimitKey(`customer-auth:login-lockout:${username}`);
+    try {
+      await loginLockoutRequest('clear_customer_auth_login_failures', usernameHash);
+    } catch {
+      return json({ error: 'Sign-in protection is temporarily unavailable. Try again shortly.' }, 503, origin);
+    }
   }
   return json({ session, username }, 200, origin);
 });
