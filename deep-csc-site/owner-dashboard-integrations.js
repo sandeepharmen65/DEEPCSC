@@ -608,8 +608,111 @@
       };
     }
 
+    async function connectCertificates() {
+      const section = root.querySelector('#owner-certificates');
+      const form = section?.querySelector('.owner-certificate-form');
+      const list = section?.querySelector('.owner-certificates-list');
+      if (!section || !form || !list || section.dataset.connected === 'true') return;
+      section.dataset.connected = 'true';
+      const status = form.querySelector('.owner-certificate-status');
+      const labels = {
+        csc_certificate: 'CSC certificate',
+        business_registration: 'Business registration',
+        identity: 'Operator identity document',
+        bank: 'Bank document',
+        address: 'Address proof',
+        other: 'Other'
+      };
+      const showStatus = (message, error = false) => {
+        status.textContent = message;
+        status.classList.toggle('owner-live-error', error);
+      };
+      const refresh = async () => {
+        list.replaceChildren(el('p', 'password-note', 'Loading private certificates…'));
+        try {
+          const certificates = await backend.listOwnerCertificates() || [];
+          list.replaceChildren();
+          if (!certificates.length) {
+            list.append(el('p', 'password-note', 'No certificates uploaded yet.'));
+            return;
+          }
+          for (const certificate of certificates) {
+            const card = el('article', 'owner-record-card owner-certificate-card');
+            card.append(el('strong', '', certificate.title));
+            const details = [
+              labels[certificate.category] || 'Document',
+              certificate.issuer || '',
+              certificate.issued_on ? 'Issued ' + new Date(certificate.issued_on + 'T00:00:00').toLocaleDateString('en-IN') : '',
+              certificate.expires_on ? 'Expires ' + new Date(certificate.expires_on + 'T00:00:00').toLocaleDateString('en-IN') : ''
+            ].filter(Boolean).join(' · ');
+            card.append(el('small', 'owner-certificate-meta', details));
+            card.append(el('small', '', (Number(certificate.file_size_bytes || 0) / 1024).toLocaleString('en-IN', { maximumFractionDigits: 0 }) + ' KB · private file'));
+            const actions = el('div', 'owner-certificate-actions');
+            const openButton = actionButton('Open file', 'owner-tool-button');
+            openButton.addEventListener('click', async () => {
+              const tab = window.open('about:blank', '_blank');
+              if (!tab) { showStatus('Allow pop-ups to open the private certificate.', true); return; }
+              tab.opener = null;
+              openButton.disabled = true;
+              try { tab.location.replace(await backend.createOwnerCertificateLink(certificate.id)); }
+              catch (error) { tab.close(); showStatus(error.message, true); }
+              finally { openButton.disabled = false; }
+            });
+            const deleteButton = actionButton('Delete', 'owner-tool-button owner-certificate-delete');
+            deleteButton.addEventListener('click', async () => {
+              if (!window.confirm('Delete “' + certificate.title + '” from private storage?')) return;
+              deleteButton.disabled = true;
+              try {
+                await backend.deleteOwnerCertificate(certificate.id);
+                await backend.recordOwnerDashboardActivity('owner_certificate_deleted', null, { category: certificate.category }).catch(() => {});
+                showStatus('Certificate deleted from private storage.');
+                await refresh();
+              } catch (error) {
+                showStatus(error.message, true);
+                deleteButton.disabled = false;
+              }
+            });
+            actions.append(openButton, deleteButton);
+            card.append(actions);
+            list.append(card);
+          }
+        } catch (error) {
+          list.replaceChildren(el('p', 'owner-live-error', error.message || 'Private certificates could not load.'));
+        }
+      };
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const data = new FormData(form);
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        showStatus('Uploading privately…');
+        try {
+          const record = await backend.uploadOwnerCertificate({
+            title: data.get('title'),
+            category: data.get('category'),
+            issuer: data.get('issuer'),
+            issuedOn: data.get('issuedOn'),
+            expiresOn: data.get('expiresOn'),
+            file: data.get('file')
+          });
+          form.reset();
+          await backend.recordOwnerDashboardActivity('owner_certificate_uploaded', null, {
+            category: record.category,
+            file_size_bytes: record.file_size_bytes
+          }).catch(() => {});
+          showStatus('Certificate uploaded to your private owner storage.');
+          await refresh();
+        } catch (error) {
+          showStatus(error.message || 'Certificate upload failed.', true);
+        } finally { button.disabled = false; }
+      });
+      await refresh();
+    }
+
     async function loadAll() {
       connectSettings();
+      connectCertificates().catch(error => rootPanel.append(el('p', 'owner-live-error', error.message)));
       await loadApplications();
       const tasks = [refreshFinance(), refreshInventory(), refreshReminders(), refreshPcSessions(), refreshActivity()];
       await Promise.allSettled(tasks);

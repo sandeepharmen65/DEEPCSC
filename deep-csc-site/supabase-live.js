@@ -2,6 +2,7 @@
   const url = window.DEEP_CSC_SUPABASE_URL || '';
   const key = window.DEEP_CSC_SUPABASE_PUBLISHABLE_KEY || '';
   const bucket = 'deep-csc-private-documents';
+  const ownerCertificateBucket = 'deep-csc-owner-certificates';
   const OWNER_EMAILS = new Set(['sandeepharmen@gmail.com']);
   const isOwnerEmail = email => OWNER_EMAILS.has(String(email || '').trim().toLowerCase());
   const authRedirectTo = query => {
@@ -1016,6 +1017,117 @@
     return result.signedURL.startsWith('http') ? result.signedURL : url + result.signedURL;
   }
 
+  function validateOwnerCertificateId(value) {
+    const id = String(value || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Certificate reference is not valid.');
+    return id;
+  }
+
+  function validateOwnerCertificatePath(value) {
+    const path = String(value || '');
+    const segments = path.split('/');
+    if (segments.length !== 2 || segments[0] !== account.id || !/^[0-9a-f-]{36}\.(pdf|jpg|png)$/i.test(segments[1])) {
+      throw new Error('This certificate file is not available in your owner account.');
+    }
+    return segments.map(encodeURIComponent).join('/');
+  }
+
+  async function getOwnerCertificateRecord(certificateId) {
+    requireOwnerAal2();
+    const id = validateOwnerCertificateId(certificateId);
+    const rows = await request('/rest/v1/owner_business_certificates?select=id,owner_id,title,category,issuer,issued_on,expires_on,object_path,mime_type,file_size_bytes,created_at&id=eq.' + encodeURIComponent(id) + '&owner_id=eq.' + encodeURIComponent(account.id) + '&limit=1');
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) throw new Error('Certificate not found in this owner account.');
+    validateOwnerCertificatePath(row.object_path);
+    return row;
+  }
+
+  async function listOwnerCertificates() {
+    requireOwnerAal2();
+    return request('/rest/v1/owner_business_certificates?select=id,title,category,issuer,issued_on,expires_on,mime_type,file_size_bytes,created_at&owner_id=eq.' + encodeURIComponent(account.id) + '&order=created_at.desc&limit=100');
+  }
+
+  async function uploadOwnerCertificate(input) {
+    requireOwnerAal2();
+    const categories = ['csc_certificate', 'business_registration', 'identity', 'bank', 'address', 'other'];
+    const title = String(input.title || '').replace(/[\\u0000-\\u001f\\u007f]/g, '').trim();
+    const category = String(input.category || '');
+    const issuer = String(input.issuer || '').replace(/[\\u0000-\\u001f\\u007f]/g, '').trim();
+    const issuedOn = String(input.issuedOn || '').trim() || null;
+    const expiresOn = String(input.expiresOn || '').trim() || null;
+    const file = input.file;
+    if (title.length < 2 || title.length > 120) throw new Error('Enter a document name between 2 and 120 characters.');
+    if (!categories.includes(category)) throw new Error('Choose a valid certificate type.');
+    if (issuer.length > 120) throw new Error('Issuer name must be 120 characters or fewer.');
+    const validDate = value => value === null || (/^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T00:00:00Z')));
+    if (!validDate(issuedOn) || !validDate(expiresOn) || (issuedOn && expiresOn && expiresOn < issuedOn)) throw new Error('Check the certificate issue and expiry dates.');
+    if (!file || typeof file.size !== 'number' || file.size < 1 || file.size > 10485760) throw new Error('Choose a file smaller than 10 MB.');
+    const extensions = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+    const extension = extensions[file.type];
+    if (!extension) throw new Error('Only PDF, JPG and PNG files are allowed.');
+    const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    const isPdf = extension === 'pdf' && String.fromCharCode(...signature.slice(0, 5)) === '%PDF-';
+    const isJpeg = extension === 'jpg' && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff;
+    const isPng = extension === 'png' && signature.length >= 8 && [137,80,78,71,13,10,26,10].every((byte, index) => signature[index] === byte);
+    if (!isPdf && !isJpeg && !isPng) throw new Error('The file contents do not match its PDF, JPG or PNG type.');
+    const objectPath = account.id + '/' + crypto.randomUUID() + '.' + extension;
+    const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+    await request('/storage/v1/object/' + ownerCertificateBucket + '/' + encodedPath, {
+      method: 'POST',
+      body: file,
+      contentType: file.type,
+      headers: { 'x-upsert': 'false', 'cache-control': '3600' }
+    });
+    try {
+      const rows = await request('/rest/v1/owner_business_certificates', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: {
+          owner_id: account.id,
+          title,
+          category,
+          issuer: issuer || null,
+          issued_on: issuedOn,
+          expires_on: expiresOn,
+          object_path: objectPath,
+          mime_type: file.type,
+          file_size_bytes: file.size
+        }
+      });
+      return Array.isArray(rows) ? rows[0] : rows;
+    } catch (error) {
+      await request('/storage/v1/object/' + ownerCertificateBucket, {
+        method: 'DELETE',
+        body: { prefixes: [objectPath] }
+      }).catch(() => {});
+      throw error;
+    }
+  }
+
+  async function createOwnerCertificateLink(certificateId) {
+    const row = await getOwnerCertificateRecord(certificateId);
+    const path = validateOwnerCertificatePath(row.object_path);
+    const result = await request('/storage/v1/object/sign/' + ownerCertificateBucket + '/' + path, {
+      method: 'POST',
+      body: { expiresIn: 60 }
+    });
+    if (!result.signedURL) throw new Error('Could not create a private certificate link.');
+    return result.signedURL.startsWith('http') ? result.signedURL : url + result.signedURL;
+  }
+
+  async function deleteOwnerCertificate(certificateId) {
+    const row = await getOwnerCertificateRecord(certificateId);
+    await request('/storage/v1/object/' + ownerCertificateBucket, {
+      method: 'DELETE',
+      body: { prefixes: [row.object_path] }
+    });
+    await request('/rest/v1/owner_business_certificates?id=eq.' + encodeURIComponent(row.id) + '&owner_id=eq.' + encodeURIComponent(account.id), {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' }
+    });
+    return true;
+  }
+
   async function signOut() {
     if (session && session.access_token) {
       await fetch(url + '/auth/v1/logout', {
@@ -1079,6 +1191,10 @@
     listOwnerActivity,
     getOwnerSettings,
     saveOwnerSettings,
+    listOwnerCertificates,
+    uploadOwnerCertificate,
+    createOwnerCertificateLink,
+    deleteOwnerCertificate,
     getPublicAppearance,
     publishSiteAppearance,
     listOwnerPayments,
