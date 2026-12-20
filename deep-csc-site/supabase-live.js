@@ -2,6 +2,7 @@
   const url = window.DEEP_CSC_SUPABASE_URL || '';
   const key = window.DEEP_CSC_SUPABASE_PUBLISHABLE_KEY || '';
   const bucket = 'deep-csc-private-documents';
+  const profilePhotoBucket = 'deep-csc-profile-photos';
   const ownerCertificateBucket = 'deep-csc-owner-certificates';
   const OWNER_EMAILS = new Set(['sandeepharmen@gmail.com']);
   const isOwnerEmail = email => OWNER_EMAILS.has(String(email || '').trim().toLowerCase());
@@ -102,7 +103,7 @@
   async function getCustomerProfile() {
     if (!account || !session) throw new Error('Sign in first to continue.');
     if (isOwnerEmail(account.email)) return null;
-    const rows = await request('/rest/v1/customer_profiles?select=user_id,full_name,mobile,created_at,updated_at&user_id=eq.' + encodeURIComponent(account.id) + '&limit=1');
+    const rows = await request('/rest/v1/customer_profiles?select=user_id,full_name,mobile,created_at,updated_at,profile_photo_path,date_of_birth,hobby,village,district,tehsil,state,gps_latitude,gps_longitude,gps_location_consented,family_members&user_id=eq.' + encodeURIComponent(account.id) + '&limit=1');
     const profile = Array.isArray(rows) ? rows[0] || null : null;
     if (profile) {
       account.name = profile.full_name;
@@ -115,28 +116,96 @@
     if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with a customer account to edit this profile.');
     const fullName = String(input.fullName || '').trim();
     const mobile = String(input.mobile || '').replace(/\D/g, '');
+    const profilePhotoPath = String(input.profilePhotoPath || '').trim() || null;
+    const dateOfBirth = String(input.dateOfBirth || '').trim() || null;
+    const hobby = String(input.hobby || '').trim() || null;
+    const village = String(input.village || '').trim() || null;
+    const district = String(input.district || '').trim() || null;
+    const tehsil = String(input.tehsil || '').trim() || null;
+    const state = String(input.state || '').trim() || null;
+    const gpsLatitude = input.gpsLatitude === '' || input.gpsLatitude == null ? null : Number(input.gpsLatitude);
+    const gpsLongitude = input.gpsLongitude === '' || input.gpsLongitude == null ? null : Number(input.gpsLongitude);
+    const gpsLocationConsented = Boolean(input.gpsLocationConsented);
+    const familyMembers = Array.isArray(input.familyMembers) ? input.familyMembers : [];
     if (fullName.length < 2 || fullName.length > 120) throw new Error('Enter your full name (2–120 characters).');
     if (!/^[6-9][0-9]{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit WhatsApp number.');
+    if (dateOfBirth && (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth) || Number(dateOfBirth.slice(0, 4)) < 1900 || Number.isNaN(Date.parse(dateOfBirth)) || new Date(dateOfBirth + 'T00:00:00.000Z').toISOString().slice(0, 10) !== dateOfBirth || new Date(dateOfBirth + 'T00:00:00.000Z').getTime() > Date.now())) throw new Error('Enter a valid date of birth that is not in the future.');
+    if ((hobby && hobby.length > 160) || (village && village.length > 100) || (district && district.length > 100) || (tehsil && tehsil.length > 100) || (state && state.length > 80)) throw new Error('One of your profile details is too long.');
+    if ((gpsLatitude === null) !== (gpsLongitude === null) || (gpsLatitude !== null && (!Number.isFinite(gpsLatitude) || !Number.isFinite(gpsLongitude) || gpsLatitude < -90 || gpsLatitude > 90 || gpsLongitude < -180 || gpsLongitude > 180)) || (gpsLatitude !== null && !gpsLocationConsented)) throw new Error('Allow GPS sharing and provide a valid location, or clear both coordinates.');
+    if (profilePhotoPath && !new RegExp('^' + account.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/profile/[0-9a-f-]{36}\\.(jpg|png|webp)$', 'i').test(profilePhotoPath)) throw new Error('Profile photo path is invalid. Upload the photo again.');
+    if (familyMembers.length > 20 || familyMembers.some(member => !member || !['mother', 'father', 'sister', 'brother'].includes(member.relationship) || typeof member.full_name !== 'string' || member.full_name.trim().length < 2 || member.full_name.trim().length > 100)) throw new Error('Check the family member names and try again.');
+    const profileData = {
+      full_name: fullName, mobile,
+      profile_photo_path: profilePhotoPath, date_of_birth: dateOfBirth, hobby,
+      village, district, tehsil, state,
+      gps_latitude: gpsLatitude, gps_longitude: gpsLongitude,
+      gps_location_consented: gpsLocationConsented,
+      family_members: familyMembers.map(member => ({ relationship: member.relationship, full_name: member.full_name.trim() }))
+    };
     const existing = await getCustomerProfile();
     if (existing) {
-      if (existing.full_name === fullName && existing.mobile === mobile) return existing;
-      return submitCustomerChangeRequest('profile', account.id, 'update', { full_name: fullName, mobile });
+      const same = existing.full_name === fullName && existing.mobile === mobile
+        && (existing.profile_photo_path || null) === profilePhotoPath
+        && (existing.date_of_birth || null) === dateOfBirth && (existing.hobby || null) === hobby
+        && (existing.village || null) === village && (existing.district || null) === district
+        && (existing.tehsil || null) === tehsil && (existing.state || null) === state
+        && (existing.gps_latitude == null ? null : Number(existing.gps_latitude)) === gpsLatitude
+        && (existing.gps_longitude == null ? null : Number(existing.gps_longitude)) === gpsLongitude
+        && Boolean(existing.gps_location_consented) === gpsLocationConsented
+        && JSON.stringify(existing.family_members || []) === JSON.stringify(profileData.family_members);
+      if (same) return existing;
+      return submitCustomerChangeRequest('profile', account.id, 'update', profileData);
     }
-    const path = existing
-      ? '/rest/v1/customer_profiles?user_id=eq.' + encodeURIComponent(account.id)
-      : '/rest/v1/customer_profiles';
-    await request(path, {
-      method: existing ? 'PATCH' : 'POST',
+    await request('/rest/v1/customer_profiles', {
+      method: 'POST',
       headers: { Prefer: 'return=minimal' },
       // updated_at is set by the database trigger; customers intentionally do
       // not receive direct write permission for that audit column.
-      body: existing ? { full_name: fullName, mobile }
-        : { user_id: account.id, full_name: fullName, mobile }
+      body: { user_id: account.id, ...profileData }
     });
     account.name = fullName;
     account.mobile = mobile;
     if (!existing) notifyOwnerOfNewCustomer().catch(() => {});
-    return { user_id: account.id, full_name: fullName, mobile };
+    return { user_id: account.id, ...profileData };
+  }
+
+  async function uploadCustomerProfilePhoto(file) {
+    if (!account || !session || isOwnerEmail(account.email)) throw new Error('Sign in with a customer account to add a profile photo.');
+    if (!(file instanceof Blob) || file.size < 1 || file.size > 2 * 1024 * 1024) throw new Error('Choose a profile photo up to 2 MB.');
+    const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    const extension = extensions[file.type];
+    if (!extension) throw new Error('Choose a JPG, PNG or WebP photo.');
+    const path = account.id + '/profile/' + crypto.randomUUID() + '.' + extension;
+    await request('/storage/v1/object/' + profilePhotoBucket + '/' + path.split('/').map(encodeURIComponent).join('/'), {
+      method: 'POST', body: file, contentType: file.type,
+      headers: { 'x-upsert': 'false', 'cache-control': '3600' }
+    });
+    return path;
+  }
+
+  async function downloadCustomerProfilePhoto(objectPath) {
+    if (!account || !session) throw new Error('Sign in to view your profile photo.');
+    const path = String(objectPath || '');
+    const segments = path.split('/');
+    if (segments.length !== 3 || segments[0] !== account.id || segments[1] !== 'profile' || !/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(segments[2])) throw new Error('This profile photo is not available in your account.');
+    const response = await fetch(url + '/storage/v1/object/authenticated/' + profilePhotoBucket + '/' + segments.map(encodeURIComponent).join('/'), {
+      headers: { apikey: key, Authorization: 'Bearer ' + await getToken() }, cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('Private profile photo could not be opened (' + response.status + ').');
+    return response.blob();
+  }
+
+  async function deleteOwnCustomerAccount(confirmUsername, currentPassword) {
+    requireCustomerChangeActor();
+    const username = String(confirmUsername || '').trim().toLowerCase();
+    if (username !== String(account.username || '').toLowerCase()) throw new Error('Type your username exactly to confirm account deletion.');
+    const originalUserId = account.id;
+    if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 128) throw new Error('Enter your current password to confirm account deletion.');
+    await auth('login', { username, password: currentPassword });
+    if (!account || account.id !== originalUserId) throw new Error('Sign in again with this account before deleting it.');
+    return request('/functions/v1/customer-account-delete', {
+      method: 'POST', body: { confirmUsername: username }
+    });
   }
 
   function requireCustomerChangeActor() {
@@ -1144,6 +1213,9 @@
     auth,
     getCustomerProfile,
     saveCustomerProfile,
+    uploadCustomerProfilePhoto,
+    downloadCustomerProfilePhoto,
+    deleteOwnCustomerAccount,
     listMyCustomerChangeRequests,
     listOwnerCustomerChanges,
     removeFilesForCustomerChange,

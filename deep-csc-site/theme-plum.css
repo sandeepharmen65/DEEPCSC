@@ -153,6 +153,7 @@ dialog::backdrop,dialog.auth-dialog::backdrop,dialog.auth-dialog.otp-dialog::bac
 .customer-account-portal .customer-document-row .customer-file-link,.customer-account-portal .customer-file-link{color:#ffad84!important}
 .customer-summary-card>span{color:#e7dce8!important}
 .customer-profile-pill{background:#392438!important;color:#ffbc9d!important}
+.customer-family-fieldset,.customer-delete-account{background:#281b2a!important;border-color:#67465e!important}.customer-family-fieldset legend,.customer-family-fieldset p,.customer-photo-field .password-note,.customer-gps-field .password-note,.customer-delete-account p,.public-review-count{color:#ded0d9!important}.customer-delete-account h3{color:#ff9b8d!important}.customer-delete-button{border-color:#b95d52!important;background:#8e362e!important}.customer-photo-field img{border-color:#68465e!important;background:#211625!important}
 .customer-account-nav button span{color:#ffad84!important}
 .modal-form p,.modal-form ul,.modal-form small,.upload-result,.required-docs>b,.required-docs small,.upload-list>b,.payment-success-service,.payment-success-amount,.payment-success-receipt b,.fee-breakdown .fee-total,.fee-breakdown .fee-total strong{color:#fff9fc!important}
 .modal-close:hover{background:#50303c!important;border-color:#ff8a56!important}
