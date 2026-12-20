@@ -217,3 +217,58 @@ body.application-open{overflow:hidden}body.application-open::after{content:"";po
 #reviews{grid-template-columns:.8fr 1.2fr}.public-review-list{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:8px}.public-review-card,.public-review-empty{margin:0;padding:16px;border:1px solid #6e526e;border-radius:13px;background:linear-gradient(145deg,#2c1e31,#211626);color:#fff9fc;box-shadow:inset 0 1px #ffffff15,0 12px 26px #08050d44}.public-review-card{display:grid;gap:8px}.public-review-card p{margin:0;color:#eee3ef;font-size:12px;line-height:1.7;overflow-wrap:anywhere}.public-review-card small{color:#c5b2c7;font-size:10px}.public-review-stars{color:#ffb552;letter-spacing:2px}.public-review-empty{grid-column:1/-1;color:#e6d9e7}.owner-review-queue{display:grid;gap:11px}.owner-review-card>p{max-width:850px;white-space:pre-wrap;overflow-wrap:anywhere}.owner-review-actions{justify-content:flex-start}.owner-review-actions button{min-height:40px}
 .footer-customer-care{display:grid;gap:6px;max-width:380px;padding:15px 17px;border:1px solid #76516f;border-radius:12px;background:linear-gradient(145deg,#302036,#211626);color:#fff8fd;box-shadow:inset 0 1px #ffffff16,0 12px 24px #08050d44}.footer-customer-care strong{color:#fff;font-size:13px}.footer-customer-care p{margin:0;color:#fff;font-size:13px;font-weight:800}.footer-customer-care small{color:#e1d3e3;font-size:10px;line-height:1.5}.customer-care-link{text-decoration:none}
 @media(max-width:650px){#application-panel:not([hidden]){inset:8px!important;width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;padding:15px!important;border-radius:14px!important}.application-wizard-actions{display:grid;grid-template-columns:1fr}.application-wizard-actions .button{width:100%}.application-wizard-page .flow-actions{display:grid;grid-template-columns:1fr}.application-wizard-page .flow-actions button{width:100%}.public-review-list{grid-template-columns:1fr}.footer-customer-care{width:100%}}
+
+/* Shop bookings and consent-based appointment map */
+.shop-booking-section{position:relative;isolation:isolate;overflow:hidden;border-top:1px solid #604255;border-bottom:1px solid #604255;background:radial-gradient(ellipse at 12% 2%,#48243a 0,transparent 40%),linear-gradient(145deg,#1b1120,#160e19 62%,#241629)!important}
+.shop-booking-layout{display:grid;grid-template-columns:minmax(230px,.72fr) minmax(0,1.28fr);align-items:start;gap:22px;max-width:1160px;margin:28px auto 0}
+.shop-booking-intro{position:sticky;top:95px;padding:clamp(21px,3vw,31px);border:1px solid #674759;border-radius:17px;background:linear-gradient(145deg,#342138,#211625 72%);box-shadow:inset 0 1px #ffffff16,0 11px 0 #100a13,0 26px 48px #08050d66}
+.shop-booking-mark{display:grid;width:47px;height:47px;place-items:center;border:1px solid #a15c50;border-radius:14px;background:linear-gradient(145deg,#ff9a68,#df4d22);color:#fff;font-size:25px;box-shadow:0 7px 0 #482333,0 13px 25px #08050d70}
+.shop-booking-intro h3{margin:20px 0 9px;color:#fff9fc;font:700 clamp(23px,3vw,31px)/1.13 Outfit,Arial,sans-serif;letter-spacing:-.5px}
+.shop-booking-intro p,.shop-booking-intro li{color:#e1d6e3;font-size:12px;line-height:1.65}
+.shop-booking-intro ul{display:grid;gap:9px;margin:21px 0 0;padding:0;list-style:none}
+.shop-booking-intro li{position:relative;padding-left:21px;margin:0}
+.shop-booking-intro li:before{position:absolute;left:0;color:#ff9a68;content:'✓';font-weight:900}
+.shop-booking-form{gap:13px!important;transform:none!important}
+.shop-booking-form:focus-within{transform:translateY(-2px)!important}
+.shop-booking-form .applicant-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shop-booking-form label{gap:7px;color:#e1d6e3;font-size:10px}
+.shop-booking-form input,.shop-booking-form select,.shop-booking-form textarea{width:100%;min-width:0;min-height:42px;padding:11px 12px;border:1px solid #59445d;border-radius:9px;background:#170f1b;color:#fff9fc;font:inherit;font-size:12px;box-shadow:inset 0 2px 7px #08050d70}
+.shop-booking-form textarea{min-height:92px;resize:vertical;line-height:1.55}
+.shop-booking-form input:focus,.shop-booking-form select:focus,.shop-booking-form textarea:focus{outline:2px solid #ff6a3544;outline-offset:1px;border-color:var(--ember)}
+.booking-map-anchor{height:0}
+.appointment-location-share{display:grid;gap:11px;min-width:0;margin:0;padding:13px;border:1px solid #59445d;border-radius:12px;background:#201522;color:#fff9fc}
+.appointment-location-share legend{padding:0 7px;color:#ffbc9d;font-size:11px;font-weight:800}
+.doorstep-location-consent{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;gap:9px;color:#e8dce9;font-size:10px;line-height:1.55}
+.doorstep-location-consent input{width:16px;height:16px;min-height:16px;margin:2px 0;accent-color:var(--ember)}
+.booking-map-tools{display:flex;align-items:center;gap:7px}
+.booking-map-control,.booking-map-recenter{min-height:34px;padding:5px 11px;border:1px solid #76516f;border-radius:8px;background:#38263c;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+.booking-map-control{width:36px;padding:4px;font-size:18px}
+.booking-map-control:hover,.booking-map-recenter:hover,.booking-map-control:focus-visible,.booking-map-recenter:focus-visible{outline:2px solid #ff6a3560;outline-offset:2px;border-color:var(--ember);background:#493044}
+.booking-pin-map{position:relative;height:clamp(235px,32vw,330px);overflow:hidden;border:1px solid #82617b;border-radius:10px;background:#dbe8d7;touch-action:none;cursor:crosshair;isolation:isolate}
+.booking-map-tiles{position:absolute;inset:0;overflow:hidden}
+.booking-map-tile{position:absolute;width:256px;height:256px;max-width:none;border:0;user-select:none;pointer-events:none}
+.booking-map-pin{position:absolute;z-index:2;width:23px;height:23px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#ed582b;box-shadow:0 2px 9px #0008;transform:translate(-50%,-100%) rotate(-45deg);pointer-events:none}
+.booking-map-pin:after{position:absolute;inset:5px;border-radius:50%;background:#fff;content:''}
+.booking-map-attribution{position:absolute;right:4px;bottom:4px;z-index:3;padding:3px 5px;border-radius:4px;background:#ffffffdf;color:#172b20!important;font:10px/1.2 Arial,sans-serif;text-decoration:none}
+.booking-map-attribution:hover{text-decoration:underline}
+.booking-map-privacy,.doorstep-location-status{display:block;color:#d9cbdc;font-size:9px;line-height:1.55}
+.doorstep-location-status{min-height:15px;color:#ffbc9d}
+.shop-booking-form .doorstep-location-button{justify-self:start;min-height:36px;padding:8px 12px;border:1px solid #76516f;border-radius:8px;background:#38263c;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
+.shop-booking-form .doorstep-location-button:disabled{opacity:.6;cursor:wait}
+.shop-booking-form .form-consent{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:9px;color:#e1d6e3;font-size:9px;line-height:1.6}
+.shop-booking-form .form-consent input{width:15px;min-height:15px;margin:2px 0;accent-color:var(--ember)}
+.shop-deposit-rule{display:grid;gap:6px;padding:12px;border:1px solid #81513f;border-radius:10px;background:#302033}
+.shop-deposit-rule strong{color:#ffbc9d;font-size:11px}
+.shop-deposit-rule span{color:#e1d6e3;font-size:10px;line-height:1.55}
+.shop-booking-form .send-button{min-height:47px;justify-self:start}
+.shop-booking-payment{max-width:720px;margin:25px auto 0;padding:clamp(20px,4vw,34px);border:1px solid #76516f;border-radius:17px;background:linear-gradient(145deg,#2c1e31,#211625);box-shadow:inset 0 1px #ffffff16,0 11px 0 #100a13,0 26px 48px #08050d66;scroll-margin-top:100px}
+.shop-booking-payment h3{margin:9px 0;color:#fff9fc;font:700 25px Outfit,Arial,sans-serif}
+.shop-booking-payment>p{color:#e1d6e3;font-size:12px;line-height:1.65}
+.shop-deposit-summary{display:grid;grid-template-columns:1fr auto;gap:9px 18px;margin:18px 0;padding:15px;border:1px solid #60495e;border-radius:11px;background:#190f1c}
+.shop-deposit-summary span{color:#d8cadb;font-size:11px}
+.shop-deposit-summary strong{color:#ffbc9d;font-size:11px;text-align:right}
+.shop-payment-unavailable{padding:12px;border:1px solid #81513f;border-radius:10px;background:#302033}
+.shop-booking-payment-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.shop-booking-payment[hidden],.shop-booking-form[hidden]{display:none!important}
+@media(max-width:760px){.shop-booking-layout{grid-template-columns:1fr}.shop-booking-intro{position:static}.shop-booking-intro ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.shop-booking-intro li{font-size:10px}}
+@media(max-width:560px){.shop-booking-section{padding-inline:16px}.shop-booking-layout{gap:15px}.shop-booking-intro{padding:20px}.shop-booking-intro ul{grid-template-columns:1fr}.shop-booking-form{padding:17px!important}.shop-booking-form .applicant-grid{grid-template-columns:1fr}.booking-pin-map{height:245px}.shop-booking-payment-actions{display:grid}.shop-booking-payment-actions .button{justify-content:center}.shop-deposit-summary{grid-template-columns:1fr}.shop-deposit-summary strong{text-align:left}}

@@ -19,7 +19,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/pwa-icon.svg?v=20261208">
   <link rel="apple-touch-icon" href="/pwa-icon-192.png?v=20261208">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://ntipueilqrcmpekpazhf.supabase.co; frame-src 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://ntipueilqrcmpekpazhf.supabase.co; frame-src 'none'; form-action 'self'">
   <title>Punjab CSC — Services in Sangrur, Punjab</title>
   <link rel="stylesheet" href="styles.css?v=20261216a">
   <link rel="stylesheet" href="theme-plum.css?v=20261208">
@@ -27,8 +27,8 @@
   <script defer src="runtime-config.js"></script>
   <script defer src="supabase-live.js?v=20261216a"></script>
 <script defer src="doorstep-areas.js?v=20261210a"></script>
-<script defer src="app.js?v=20261216a"></script>
-  <script defer src="doorstep-location.js?v=20261208b"></script>
+<script defer src="app.js?v=20261216b"></script>
+  <script defer src="doorstep-location.js?v=20261216a"></script>
   <script defer src="customer-data-controls.js?v=20261208c"></script>
   <script defer src="site-appearance.js?v=20261208b"></script>
   <script defer src="owner-dashboard-integrations.js?v=20261216a"></script>
@@ -41,7 +41,7 @@
   <header class="topbar">
     <a class="brand" href="#home"><span class="brand-mark">P</span><span>PUNJAB CSC<small>SANGRUR · PUNJAB</small></span></a>
     <button class="mobile-menu" id="mobile-menu" type="button" aria-expanded="false" aria-controls="main-nav">Menu <span>☰</span></button>
-    <nav id="main-nav" aria-label="Main navigation"><a href="#customer">Customer corner</a><a href="#documents">Documents</a><a href="#opportunities">Punjab news</a><a href="#booking">Home service</a></nav>
+    <nav id="main-nav" aria-label="Main navigation"><a href="#customer">Customer corner</a><a href="#documents">Documents</a><a href="#opportunities">Punjab news</a><a href="#booking">Home service</a><a href="#shop-booking">Shop booking</a></nav>
     <select id="language" aria-label="Choose language"><option value="en">English</option><option value="pa">ਪੰਜਾਬੀ</option><option value="hi">हिन्दी</option></select>
     <button class="button button-quiet" id="account-open">Login / Register</button>
     <a class="button button-dark customer-care-link" href="#customer-care">Customer Care <span>↘</span></a>
@@ -72,6 +72,36 @@
         <button class="corner-card" data-action="reapply"><span class="corner-icon">↻</span><b>Apply again</b><small>Request a repeat service or correction.</small><span class="corner-arrow">↗</span></button>
         <button class="corner-card" data-action="download"><span class="corner-icon">⇩</span><b>Download / print</b><small>Request a document copy or printout.</small><span class="corner-arrow">↗</span></button>
       </div>
+    </section>
+
+    <section class="section shop-booking-section" id="shop-booking">
+      <div class="section-head"><div><div class="eyebrow">SHOP VISIT · BOOK A TIME <i></i></div><h2>Plan your Punjab CSC visit.</h2></div><p>Choose a time and tell us what you need done at the shop. Your booking and location are stored in your private website account.</p></div>
+      <div class="shop-booking-layout">
+        <aside class="shop-booking-intro">
+          <span class="shop-booking-mark" aria-hidden="true">⌂</span>
+          <h3>Book your counter visit</h3>
+          <p>Send your preferred date, time and service. Punjab CSC checks the slot and final charges before confirming your appointment.</p>
+          <ul><li>Choose an available date and time</li><li>Share your address and optional map pin</li><li>Review the 50% advance after the final amount is confirmed</li></ul>
+        </aside>
+        <form class="booking-form shop-booking-form" id="shop-booking-form">
+          <div class="booking-form-heading"><span class="doorstep-detail-kicker">IN-SHOP APPOINTMENT</span><h3>Book a shop visit</h3><p>Sign in first. Your details stay in your website account.</p></div>
+          <div class="applicant-grid"><label>Your name<input name="name" autocomplete="name" maxlength="100" required placeholder="Full name"></label><label>Mobile number<input name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national" required placeholder="10-digit mobile number"></label></div>
+          <label>What service do you need?<select name="service" required><option value="">Choose a service</option><option>Online form or application</option><option>Certificate or welfare service</option><option>Identity card or correction</option><option>Job or scholarship form</option><option>Bill payment</option><option>Printing, scanning or photocopy</option><option>Other service</option></select></label>
+          <label>Work details<textarea name="taskDetails" rows="3" maxlength="1200" required placeholder="Briefly tell us what help you need"></textarea></label>
+          <div class="applicant-grid"><label>Preferred date<input name="visitDate" type="date" required></label><label>Preferred time<input name="visitTime" type="time" required></label></div>
+          <label>Your address and landmark<input name="address" autocomplete="street-address" maxlength="300" required placeholder="Village / town, street and landmark"></label>
+          <div class="booking-map-anchor" aria-hidden="true"></div>
+          <label class="form-consent"><input name="consent" type="checkbox" required><span>I agree to save this shop appointment request in my private website account under the <a href="legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="legal.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>. My appointment details and documents stay on this website.</span></label>
+          <div class="shop-deposit-rule"><strong>50% advance payment is required</strong><span>The final total and deposit are shown after Punjab CSC confirms the service quote. Your time is only requested until the advance is paid.</span></div>
+          <button class="button button-dark send-button" type="submit">Submit booking request <span>→</span></button>
+        </form>
+      </div>
+      <section class="shop-booking-payment" id="shop-booking-payment" hidden aria-live="polite">
+        <div class="eyebrow">PUNJAB CSC · PAYMENT STEP <i></i></div><h3>Booking request saved</h3><p id="shop-booking-payment-summary"></p>
+        <div class="shop-deposit-summary"><span>Advance required</span><strong>50% of the confirmed total</strong><span>Deposit amount</span><strong id="shop-booking-deposit-amount">Waiting for final quote</strong></div>
+        <p class="shop-payment-unavailable">Punjab CSC has not connected an online payment provider yet, so no payment has been taken and this is not a confirmed appointment. Contact Punjab CSC to confirm the final charge and arrange the 50% advance before your visit.</p>
+        <div class="shop-booking-payment-actions"><button class="button button-quiet" id="shop-booking-edit" type="button">Back to booking</button><button class="button button-dark" id="shop-booking-account" type="button">Open my account</button></div>
+      </section>
     </section>
 
     <section class="section documents" id="documents">

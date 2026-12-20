@@ -358,7 +358,7 @@
       const latitude = Number(location.latitude);
       const longitude = Number(location.longitude);
       const accuracy = Number(location.accuracy);
-      if (service !== 'Home visit request' || location.consented !== true) throw new Error('GPS is only accepted for a home visit after your consent.');
+      if (!['Home visit request', 'Shop appointment request'].includes(service) || location.consented !== true) throw new Error('A location is only accepted for a consented shop or home appointment.');
       if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90
         || !Number.isFinite(longitude) || longitude < -180 || longitude > 180
         || !Number.isFinite(accuracy) || accuracy <= 0 || accuracy > 20000) {
