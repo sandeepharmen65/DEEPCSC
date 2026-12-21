@@ -205,6 +205,8 @@
   };
   document.addEventListener('DOMContentLoaded', () => {
     const modal=document.querySelector('#modal'),body=document.querySelector('#modal-content');
+    let stopProfileLocationOnClose=null;
+    modal.addEventListener('close',()=>{stopProfileLocationOnClose?.();stopProfileLocationOnClose=null});
     let authGateActive=document.body.classList.contains('auth-locked');
     const toast=document.createElement('div');toast.className='toast';toast.setAttribute('role','status');document.body.append(toast);let toastTimer;
     const notify=(message)=>{toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600)};
@@ -237,7 +239,7 @@
     document.querySelector('#reject-cookies').onclick=()=>saveCookieChoice('rejected');
     document.querySelector('#cookie-settings').onclick=()=>{cookieBanner.hidden=false};
 async function loadOffers(){const target=document.querySelector('#active-offer');if(!target)return;try{const offers=await window.DeepCSCBackend.listPublicOffers(),offer=offers?.[0];if(!offer)return;const inner=document.createElement('div');inner.className='offer-banner-inner';const copy=document.createElement('div');copy.className='offer-banner-copy';const kicker=document.createElement('span');kicker.className='offer-banner-kicker';kicker.textContent='SEASONAL PUNJAB CSC OFFER';const title=document.createElement('h2');title.textContent=offer.title;const description=document.createElement('p');description.textContent=offer.message;copy.append(kicker,title,description);inner.append(copy);if(offer.button_label){const action=document.createElement('a');action.href='#customer-care';action.textContent='Customer Care';inner.append(action)}target.replaceChildren(inner);target.hidden=false}catch{target.hidden=true}};
-    const open=(html)=>{modal.classList.remove('auth-dialog','owner-dialog','otp-dialog','checkout-dialog','whatsapp-consent-dialog');body.innerHTML=html;if(!modal.open)modal.showModal()};
+    const open=(html)=>{stopProfileLocationOnClose?.();stopProfileLocationOnClose=null;modal.classList.remove('auth-dialog','owner-dialog','otp-dialog','checkout-dialog','whatsapp-consent-dialog');body.innerHTML=html;if(!modal.open)modal.showModal()};
     document.querySelector('.modal-close').addEventListener('click',()=>{if(!authGateActive)modal.close()});
     modal.addEventListener('cancel',(event)=>{if(authGateActive)event.preventDefault()});
     modal.addEventListener('click',(event)=>{if(event.target===modal&&!authGateActive)modal.close()});
@@ -753,6 +755,20 @@ const saveApplication=async(button,saveIncomplete=false)=>{const files=[...form.
       const profileForm=body.querySelector('#customer-profile-form');
       const profileNote=body.querySelector('#profile-note');
       profileForm.querySelector('.auth-submit').insertAdjacentHTML('beforebegin', '<div class="customer-photo-field"><label>Profile photo<input name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><input name="profilePhotoPath" type="hidden"><small class="password-note">Private to your account. JPG, PNG or WebP, up to 2 MB.</small><img id="customer-profile-photo-preview" alt="Private profile photo preview" hidden></div><label>Date of birth<input name="dateOfBirth" type="date"></label><label>Hobby<input name="hobby" maxlength="160" placeholder="Your hobby"></label><label>Village / town<input name="village" maxlength="100" autocomplete="address-level4" list="customer-profile-localities" placeholder="Search or enter a village / town"></label><datalist id="customer-profile-localities"></datalist><label>District<select name="district" autocomplete="address-level2"><option value="">Choose a district</option></select></label><label>Tehsil<select name="tehsil"><option value="">Choose a tehsil</option></select></label><label>State<select name="state" autocomplete="address-level1"><option value="Punjab">Punjab</option></select></label><small class="password-note customer-location-directory-note" id="customer-location-directory-note">Punjab district, tehsil and locality list loads securely from this website. Type your town if it is not listed.</small><fieldset class="customer-family-fieldset"><legend>Family details</legend><p class="password-note">Add names only when you have their permission. Keep this information private to your account.</p><label>Mother’s name<input name="motherName" maxlength="100" autocomplete="off"></label><label>Father’s name<input name="fatherName" maxlength="100" autocomplete="off"></label><label>Sister names<input name="sisterNames" maxlength="800" placeholder="Separate names with commas" autocomplete="off"></label><label>Brother names<input name="brotherNames" maxlength="800" placeholder="Separate names with commas" autocomplete="off"></label></fieldset><div class="customer-gps-field"><label class="customer-gps-consent"><input name="gpsLocationConsented" type="checkbox"><span>Allow saving my current GPS location in my private profile.</span></label><input name="gpsLatitude" type="hidden"><input name="gpsLongitude" type="hidden"><button type="button" class="customer-secondary-button" id="capture-profile-location">Use my current location</button><small class="password-note" id="profile-location-note" aria-live="polite">Location is requested only after you press the button. There is no background tracking.</small></div>');
+      const gpsField=body.querySelector('.customer-gps-field');
+      const gpsConsent=profileForm.elements.gpsLocationConsented;
+      const liveLocationStatus=body.querySelector('#profile-location-note');
+      const startLiveLocationButton=document.createElement('button');
+      startLiveLocationButton.type='button';startLiveLocationButton.className='customer-secondary-button';startLiveLocationButton.id='start-profile-live-location';startLiveLocationButton.textContent='Start live location';
+      const stopLiveLocationButton=document.createElement('button');
+      stopLiveLocationButton.type='button';stopLiveLocationButton.className='customer-secondary-button customer-gps-stop-button';stopLiveLocationButton.id='stop-profile-live-location';stopLiveLocationButton.textContent='Stop live location';stopLiveLocationButton.disabled=true;
+      const liveLocationControls=document.createElement('div');liveLocationControls.className='customer-gps-live-controls';liveLocationControls.append(startLiveLocationButton,stopLiveLocationButton);gpsField.append(liveLocationControls);
+      gpsConsent.closest('label').querySelector('span').textContent='Allow GPS location to be saved in my profile. Live updates start only when I press Start.';
+      liveLocationStatus.textContent='Live tracking is off. The latest point is saved only when you save your profile; Stop is always available.';
+      let profileLocationWatchId=null;
+      const stopProfileLocationTracking=(message='Live location is off.')=>{if(profileLocationWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(profileLocationWatchId);profileLocationWatchId=null;startLiveLocationButton.disabled=false;stopLiveLocationButton.disabled=true;if(message)liveLocationStatus.textContent=message};
+      stopProfileLocationOnClose=()=>stopProfileLocationTracking('Live location stopped because your profile closed.');
+      profileForm.addEventListener('submit',()=>stopProfileLocationTracking('Live updates stopped while your profile is saving.'),{capture:true});
       const photoInput=profileForm.elements.profilePhoto,photoPreview=body.querySelector('#customer-profile-photo-preview');
       let locationPicker={setLocation({district='Sangrur',tehsil='',village=''}={}){profileForm.elements.district.value=district;profileForm.elements.tehsil.value=tehsil;profileForm.elements.village.value=village}};
       try{locationPicker=await window.PunjabLocationPicker.bindProfile(profileForm);body.querySelector('#customer-location-directory-note').textContent=locationPicker.districts?`Choose from ${locationPicker.districts} Punjab districts, ${locationPicker.tehsils} tehsils and ${locationPicker.localities} listed town/village entries (LGD list ${locationPicker.sourceDate}). If your town is not listed, type it in.`:'Punjab location list could not be loaded. Enter your district, tehsil and town manually.'}catch(error){body.querySelector('#customer-location-directory-note').textContent=error.message+' You can still enter your district, tehsil and town manually.'}
@@ -778,7 +794,25 @@ const saveApplication=async(button,saveIncomplete=false)=>{const files=[...form.
       };
       photoInput.addEventListener('change',()=>{const file=photoInput.files?.[0];if(!file)return;photoInput.setCustomValidity('');if(file.size>2*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){photoInput.value='';const message='Choose a JPG, PNG or WebP photo up to 2 MB.';photoInput.setCustomValidity(message);markFieldInvalid(photoInput,message);return}clearFieldValidation(photoInput);if(selectedPhotoUrl)URL.revokeObjectURL(selectedPhotoUrl);selectedPhotoUrl=URL.createObjectURL(file);photoPreview.src=selectedPhotoUrl;photoPreview.hidden=false});
       body.querySelector('#capture-profile-location').onclick=()=>{const consent=profileForm.elements.gpsLocationConsented,locationNote=body.querySelector('#profile-location-note');if(!consent.checked){const message='Tick the consent box before sharing your current location.';consent.setCustomValidity(message);markFieldInvalid(consent,message);locationNote.textContent=message;return}clearFieldValidation(consent);if(!navigator.geolocation){locationNote.textContent='Location is unavailable in this browser.';return}locationNote.textContent='Requesting your location…';navigator.geolocation.getCurrentPosition(position=>{profileForm.elements.gpsLatitude.value=position.coords.latitude.toFixed(6);profileForm.elements.gpsLongitude.value=position.coords.longitude.toFixed(6);locationNote.textContent='Your current location is ready to save in your private profile.'},()=>{locationNote.textContent='Location could not be read. Check browser permission and try again.'},{enableHighAccuracy:true,timeout:12000,maximumAge:0})};
-      profileForm.elements.gpsLocationConsented.addEventListener('change',()=>{if(!profileForm.elements.gpsLocationConsented.checked){profileForm.elements.gpsLatitude.value='';profileForm.elements.gpsLongitude.value='';body.querySelector('#profile-location-note').textContent='GPS coordinates will be removed from your profile when this change is approved.'}});
+      startLiveLocationButton.onclick=()=>{
+        if(!gpsConsent.checked){const message='Allow GPS location in your profile before starting live updates.';gpsConsent.setCustomValidity(message);gpsConsent.reportValidity();liveLocationStatus.textContent=message;return}
+        gpsConsent.setCustomValidity('');
+        if(!window.isSecureContext||!navigator.geolocation){liveLocationStatus.textContent='Live location is unavailable in this browser. Open the website over HTTPS and check location settings.';return}
+        if(profileLocationWatchId!==null)return;
+        startLiveLocationButton.disabled=true;stopLiveLocationButton.disabled=false;liveLocationStatus.textContent='Requesting location permission…';
+        try{
+          profileLocationWatchId=navigator.geolocation.watchPosition(position=>{
+            profileForm.elements.gpsLatitude.value=position.coords.latitude.toFixed(6);
+            profileForm.elements.gpsLongitude.value=position.coords.longitude.toFixed(6);
+            liveLocationStatus.textContent='Live location is on while this profile stays open. Press Save profile to store the latest point; Stop ends updates.';
+          },error=>{
+            const message=error.code===1?'Location permission was not granted. Live updates stopped.':error.code===3?'Location took too long. Try again when the device has a clear GPS signal.':'Could not read the location. Check device location settings and try again.';
+            stopProfileLocationTracking(message);
+          },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+        }catch{stopProfileLocationTracking('Could not start live location. Check the browser permission and try again.')}
+      };
+      stopLiveLocationButton.onclick=()=>stopProfileLocationTracking('Live location stopped. The latest point remains in this form until you save or clear it.');
+      gpsConsent.addEventListener('change',()=>{gpsConsent.setCustomValidity('');if(!gpsConsent.checked){stopProfileLocationTracking('GPS consent is off. Coordinates will be removed from your profile when the change is approved.');profileForm.elements.gpsLatitude.value='';profileForm.elements.gpsLongitude.value=''}});
       const recoveryEmailStatus=body.querySelector('#recovery-email-status');
       const recoveryEmailNote=body.querySelector('#recovery-email-note');
       profileForm.elements.recoveryEmail.addEventListener('input',()=>profileForm.elements.recoveryEmail.setCustomValidity(''));
