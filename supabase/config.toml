@@ -17,6 +17,10 @@ import_map = "./functions/customer-account-delete/deno.json"
 # Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
 entrypoint = "./functions/customer-account-delete/index.ts"
 
+[functions.owner-customer-admin]
+verify_jwt = true
+entrypoint = "./functions/owner-customer-admin/index.ts"
+
 [auth.email]
 # Username-only customers have no deliverable email at first. Confirm new
 # recovery addresses only at the new inbox so initial setup can complete.

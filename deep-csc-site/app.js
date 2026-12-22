@@ -579,11 +579,19 @@ const saveApplication=async(button,saveIncomplete=false)=>{const files=[...form.
         const financePanel=document.createElement('div');financePanel.className='owner-insight-panel owner-finance-unavailable';const financeTitle=document.createElement('strong');financeTitle.textContent='Revenue, dues & CSC wallet';const financeText=document.createElement('p');financeText.textContent='Not connected — no verified payment or wallet feed is available. Do not treat request fees as money collected.';const financeLink=document.createElement('button');financeLink.type='button';financeLink.className='auth-switch';financeLink.textContent='Open payment setup';financeLink.onclick=()=>body.querySelector('#owner-payment-settings')?.scrollIntoView({behavior:'smooth',block:'start'});financePanel.append(financeTitle,financeText,financeLink);
         insightGrid.append(serviceDemand,monthCompare,financePanel);insightsSection.append(insightsHeading,insightsIntro,insightGrid);
         const customerSection=document.createElement('section');customerSection.className='owner-dashboard-section';customerSection.id='owner-customers';
-        const customerHeading=document.createElement('h4');customerHeading.textContent='Customer records & private document vault';
-        const customerHint=document.createElement('p');customerHint.className='password-note';customerHint.textContent='Search by customer name, mobile, email, service, application reference, or uploaded filename using the search box above. Private file links expire after 60 seconds.';
+        const customerHeading=document.createElement('h4');customerHeading.textContent='Customer accounts & private data';
+        const customerHint=document.createElement('p');customerHint.className='password-note';customerHint.textContent='This AAL2-protected list shows customer profiles, account status, join date and request counts. Personal details stay available only inside the verified owner dashboard.';
         const customerSummary=document.createElement('div');customerSummary.className='owner-customer-summary';
-        const customerSearchButton=document.createElement('button');customerSearchButton.type='button';customerSearchButton.className='auth-switch';customerSearchButton.textContent='Search customer records';customerSearchButton.onclick=()=>{ownerSearch?.focus();ownerSearch?.scrollIntoView({behavior:'smooth',block:'center'})};
-        customerSection.append(customerHeading,customerHint,customerSummary,customerSearchButton);
+        const customerSearchButton=document.createElement('button');customerSearchButton.type='button';customerSearchButton.className='auth-switch';customerSearchButton.textContent='Search applications and documents';customerSearchButton.onclick=()=>{ownerSearch?.focus();ownerSearch?.scrollIntoView({behavior:'smooth',block:'center'})};
+        const directoryHeading=document.createElement('h5');directoryHeading.className='owner-subheading';directoryHeading.textContent='Customer account directory';
+        const directoryHint=document.createElement('p');directoryHint.className='password-note';directoryHint.textContent='Activate or deactivate customer sign-in, review full profile details, or permanently delete an account and its private files.';
+        const directorySearch=document.createElement('input');directorySearch.type='search';directorySearch.className='owner-search-input';directorySearch.placeholder='Filter by name, username or mobile';directorySearch.setAttribute('aria-label','Filter customer accounts');
+        const customerDirectoryList=document.createElement('div');customerDirectoryList.className='owner-customer-directory';customerDirectoryList.textContent='Loading customer accounts…';
+        const dataApprovalHeading=document.createElement('h5');dataApprovalHeading.className='owner-subheading';dataApprovalHeading.textContent='Customer data access approvals';
+        const dataApprovalHint=document.createElement('p');dataApprovalHint.className='password-note';dataApprovalHint.textContent='Review one-time account data downloads and customer profile backup imports. A download includes profile and application details only, not uploaded files.';
+        const dataApprovalList=document.createElement('div');dataApprovalList.className='owner-data-approval-list';dataApprovalList.textContent='Loading approval requests…';
+        const dataApprovalRefresh=document.createElement('button');dataApprovalRefresh.type='button';dataApprovalRefresh.className='auth-switch';dataApprovalRefresh.textContent='Refresh approvals';
+        customerSection.append(customerHeading,customerHint,customerSummary,customerSearchButton,directoryHeading,directoryHint,directorySearch,customerDirectoryList,dataApprovalHeading,dataApprovalHint,dataApprovalList,dataApprovalRefresh);
         const queueSection=document.createElement('section');queueSection.className='owner-dashboard-section';queueSection.id='owner-followups';
         const queueHeading=document.createElement('h4');queueHeading.textContent='Ready for collection & customer follow-up';
         const queueHint=document.createElement('p');queueHint.className='password-note';queueHint.textContent='Review application status and pending documents here. Customer details and files stay on this website; follow-up messages are generic and never include personal data.';
@@ -654,6 +662,57 @@ const saveApplication=async(button,saveIncomplete=false)=>{const files=[...form.
         const activityHeading=document.createElement('h4');activityHeading.textContent='Recent activity';
         const activityList=document.createElement('div');activityList.className='owner-record-list';activityList.textContent='Loading activity…';activitySection.append(activityHeading,activityList);
          content.append(pageHead,toolbar,hint,stats,analytics,actionSection,newRequestSection,insightsSection,customerSection,queueSection,operationsSection,requestSection,reviewSection,offersSection,paymentSection,certificatesSection,settingsSection,refundsSection,activitySection);
+        let ownerCustomerCache=[];
+        const renderOwnerCustomerDirectory=async()=>{
+          customerDirectoryList.textContent='Loading customer accounts…';
+          try{
+            const result=await backend.listOwnerCustomerDirectory();ownerCustomerCache=Array.isArray(result)?result:[];
+            const query=directorySearch.value.trim().toLocaleLowerCase();customerDirectoryList.replaceChildren();
+            const shown=ownerCustomerCache.filter(customer=>[customer.full_name,customer.username,customer.mobile].some(value=>String(value||'').toLocaleLowerCase().includes(query)));
+            if(!shown.length){customerDirectoryList.textContent=ownerCustomerCache.length?'No customer accounts match this search.':'No customer accounts have been created yet.';return}
+            shown.forEach(customer=>{
+              const card=document.createElement('article');card.className='owner-customer-directory-card';
+              const top=document.createElement('div');top.className='owner-customer-directory-top';
+              const title=document.createElement('strong');title.textContent=customer.full_name||('@'+(customer.username||'customer'));
+              const status=document.createElement('span');status.className='owner-customer-status '+(customer.is_active?'is-active':'is-inactive');status.textContent=customer.is_active?'Active':'Deactivated';
+              const sub=document.createElement('small');sub.textContent='@'+(customer.username||'')+' · '+(customer.mobile||'Mobile not added');
+              const joined=document.createElement('small');joined.textContent='Joined '+(customer.joined_at?new Date(customer.joined_at).toLocaleString():'date unavailable')+' · '+Number(customer.application_count||0)+' applications';
+              top.append(title,status);card.append(top,sub,joined);
+              const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='View customer profile details';const dl=document.createElement('dl');dl.className='owner-customer-detail-grid';
+              const entries=[['Date of birth',customer.date_of_birth],['Hobby',customer.hobby],['Village / town',customer.village],['Tehsil',customer.tehsil],['District',customer.district],['State',customer.state],['Last sign-in',customer.last_sign_in_at?new Date(customer.last_sign_in_at).toLocaleString():'No recorded sign-in'],['Family',Array.isArray(customer.family_members)?customer.family_members.map(item=>item.relationship+': '+item.full_name).join(' · '):'']];
+              if(customer.gps_location_consented&&customer.gps_latitude!=null&&customer.gps_longitude!=null)entries.push(['Consent-based GPS',String(customer.gps_latitude)+', '+String(customer.gps_longitude)]);
+              entries.forEach(([label,value])=>{const wrap=document.createElement('div'),term=document.createElement('dt'),desc=document.createElement('dd');term.textContent=label;desc.textContent=value==null||value===''?'Not provided':String(value);wrap.append(term,desc);dl.append(wrap)});
+              details.append(summary,dl);card.append(details);
+              const actions=document.createElement('div');actions.className='owner-customer-actions';
+              const toggle=document.createElement('button');toggle.type='button';toggle.className='auth-switch';toggle.textContent=customer.is_active?'Deactivate account':'Activate account';
+              toggle.onclick=async()=>{const next=!customer.is_active;if(!confirm((next?'Activate':'Deactivate')+' @'+customer.username+'? '+(next?'The customer will be able to sign in.':'Sign-in and customer data access will be blocked.')))return;toggle.disabled=true;try{await backend.setOwnerCustomerActive(customer.user_id,next);await backend.recordOwnerDashboardActivity(next?'customer_account_activated':'customer_account_deactivated',customer.user_id,{username:customer.username});notify(next?'Customer account activated.':'Customer account deactivated.');await renderOwnerCustomerDirectory()}catch(error){notify(error.message);toggle.disabled=false}};
+              const remove=document.createElement('button');remove.type='button';remove.className='customer-delete-button';remove.textContent='Delete account and data';
+              remove.onclick=async()=>{if(!confirm('Permanently delete @'+customer.username+' and remove the customer profile, requests, and private uploaded files? This cannot be undone.'))return;remove.disabled=true;try{await backend.deleteOwnerCustomerAccount(customer.user_id);await backend.recordOwnerDashboardActivity('customer_account_deleted',customer.user_id,{username:customer.username});notify('Customer account and private files deleted.');await renderOwnerCustomerDirectory()}catch(error){notify(error.message);remove.disabled=false}};
+              actions.append(toggle,remove);card.append(actions);customerDirectoryList.append(card);
+            });
+          }catch(error){customerDirectoryList.textContent=error.message}
+        };
+        directorySearch.oninput=()=>{const query=directorySearch.value.trim().toLocaleLowerCase();customerDirectoryList.querySelectorAll('.owner-customer-directory-card').forEach(card=>{card.hidden=!card.textContent.toLocaleLowerCase().includes(query)})};
+        const renderOwnerDataAccessRequests=async()=>{
+          dataApprovalList.textContent='Loading approval requests…';
+          try{
+            const requests=await backend.listOwnerCustomerDataAccessRequests();dataApprovalList.replaceChildren();
+            if(!requests.length){dataApprovalList.textContent='No customer data access requests are waiting.';return}
+            for(const request of requests){
+              const customer=ownerCustomerCache.find(item=>item.user_id===request.customer_id);
+              const card=document.createElement('article');card.className='owner-record-card owner-data-request-card';
+              const title=document.createElement('strong');title.textContent=(customer?.full_name||('@'+(customer?.username||request.customer_id.slice(0,8))))+' · '+(request.request_type==='export'?'Data download':'Profile backup import');
+              const date=document.createElement('small');date.textContent='Requested '+new Date(request.requested_at).toLocaleString();
+              const note=document.createElement('p');note.textContent=request.request_type==='export'?'Customer will receive their own profile and application details once approved. Uploaded document files are not included.':'Customer is asking to restore profile fields from their own account backup.';
+              if(request.request_type==='import_profile'){const profile=request.payload?.profile||{};const preview=document.createElement('p');preview.textContent='Backup profile: '+String(profile.full_name||'Name missing')+' · '+String(profile.village||'')+' · '+String(profile.district||'');card.append(preview)}
+              const actions=document.createElement('div');actions.className='owner-customer-actions';
+              for(const [label,approve] of [['Approve',true],['Reject',false]]){const button=document.createElement('button');button.type='button';button.className=approve?'auth-switch':'customer-delete-button';button.textContent=label;button.onclick=async()=>{button.disabled=true;try{await backend.reviewCustomerDataAccessRequest(request.id,approve);await backend.recordOwnerDashboardActivity(approve?'customer_data_access_approved':'customer_data_access_rejected',request.customer_id,{request_type:request.request_type});notify(approve?'Customer request approved.':'Customer request rejected.');await renderOwnerDataAccessRequests()}catch(error){notify(error.message);button.disabled=false}};actions.append(button)}
+              card.append(title,date,note,actions);dataApprovalList.append(card);
+            }
+          }catch(error){dataApprovalList.textContent=error.message}
+        };
+        dataApprovalRefresh.onclick=renderOwnerDataAccessRequests;
+        renderOwnerCustomerDirectory().then(renderOwnerDataAccessRequests);
          const refreshOwnerReviews=async()=>{reviewQueue.textContent='Loading customer reviews…';try{const reviews=await backend.listOwnerCustomerReviews();reviewQueue.replaceChildren();if(!reviews.length){reviewQueue.textContent='No reviews are waiting for approval.';return}for(const review of reviews){const card=document.createElement('article');card.className='owner-record-card owner-review-card';const title=document.createElement('strong');title.textContent=`${review.display_name} · ${review.rating} stars`;const date=document.createElement('small');date.textContent=new Date(review.created_at).toLocaleString();const text=document.createElement('p');text.textContent=review.review_text;const actions=document.createElement('div');actions.className='owner-review-actions';for(const [status,label] of [['approved','Approve for website'],['rejected','Reject']]){const button=document.createElement('button');button.type='button';button.className='owner-tool-button';button.textContent=label;button.onclick=async()=>{button.disabled=true;try{await backend.moderateCustomerReview(review.id,status);await refreshOwnerReviews();await loadPublicReviews()}catch(error){button.disabled=false;notify(error.message)}};actions.append(button)}card.append(title,date,text,actions);reviewQueue.append(card)}}catch(error){reviewQueue.textContent=error.message}};
          refreshOwnerReviews();
         try{
@@ -746,12 +805,41 @@ const saveApplication=async(button,saveIncomplete=false)=>{const files=[...form.
         }
       }catch(error){errorBox(error.message)}
     }
+    async function showCustomerAuthenticatorGate(account){
+      const backend=window.DeepCSCBackend;
+      let factor=null,loadError='';
+      try{
+        const factors=await backend.listFactors();
+        factor=(factors.totp||[]).find(item=>item.status==='verified')||null;
+      }catch(error){loadError=error.message||'Authenticator status could not be checked.'}
+      if(!factor&&!loadError)return false;
+      if(factor&&backend.getAssuranceLevel()==='aal2')return false;
+      open('<section class="customer-mfa-gate"><span class="customer-section-kicker">ACCOUNT SECURITY</span><h1>Verify your sign-in</h1><p>A Google Authenticator code is required before this customer account can open.</p><form id="customer-mfa-login-form"><label>Six-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="auth-submit" type="submit">Verify and open account</button></form><small class="password-note" id="customer-mfa-login-note" role="status" aria-live="polite"></small><button class="auth-switch" type="button" id="customer-mfa-signout">Sign out</button></section>');
+      modal.classList.add('auth-dialog');
+      const note=body.querySelector('#customer-mfa-login-note');
+      const form=body.querySelector('#customer-mfa-login-form');
+      if(loadError){note.textContent=loadError+' Retry or sign out. ';const retry=document.createElement('button');retry.type='button';retry.className='auth-switch';retry.textContent='Retry security check';retry.onclick=()=>showAccount();note.append(retry)}
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const code=form.elements.code.value.trim();
+        if(!/^[0-9]{6}$/.test(code)){form.elements.code.setCustomValidity('Enter the six-digit code from Google Authenticator.');form.elements.code.reportValidity();return}
+        const button=form.querySelector('button[type="submit"]');button.disabled=true;note.textContent='Verifying your authenticator…';
+        try{const challenge=await backend.challengeAuthenticator(factor.id);await backend.verifyAuthenticator(factor.id,challenge.id,code);notify('Authenticator verified. Your account is open.');await showAccount()}
+        catch(error){note.textContent=error.message;button.disabled=false}
+      };
+      body.querySelector('#customer-mfa-signout').onclick=async()=>{try{await backend.signOut();clearSignedIn();unlockWebsite();if(modal.open)modal.close();notify('Signed out.')}catch(error){note.textContent=error.message}};
+      return true;
+    }
     async function showAccount(){
       const account=currentAccount;
       if(!account){auth('login');return}
       if(account.email.toLowerCase()==='sandeepharmen@gmail.com'){await showOwnerAccount(account);return}
+      if(await showCustomerAuthenticatorGate(account))return;
       open("<div class=\"customer-account-portal\">\n  <aside class=\"customer-account-sidebar\">\n    <div class=\"customer-account-brand\"><span class=\"auth-mark\">P</span><span>PUNJAB CSC<small>ACCOUNT CENTER</small></span></div>\n    <div class=\"customer-account-identity\"><span class=\"customer-account-avatar\" aria-hidden=\"true\">P</span><span><strong id=\"account-sidebar-name\">Customer</strong><small>@<b id=\"account-sidebar-username\"></b></small></span></div>\n    <nav class=\"customer-account-nav\" aria-label=\"Customer account sections\">\n      <button type=\"button\" class=\"is-active\" data-account-target=\"account-overview\">Overview <span>›</span></button>\n      <button type=\"button\" data-account-target=\"account-applications-section\">My applications <span>›</span></button>\n      <button type=\"button\" data-account-target=\"account-personal-section\">Personal information <span>›</span></button>\n      <button type=\"button\" data-account-target=\"account-security-section\">Security <span>›</span></button>\n    </nav>\n    <div class=\"customer-sidebar-privacy\"><strong>PRIVATE ACCOUNT</strong><p>Your applications and uploaded files stay inside your account.</p></div>\n    <button class=\"customer-account-signout\" type=\"button\" id=\"account-logout\">Sign out <span>↗</span></button>\n  </aside>\n  <main class=\"customer-account-main\">\n    <header class=\"customer-dashboard-header\" id=\"account-overview\">\n      <div><span class=\"customer-section-kicker\">MY ACCOUNT</span><h1>Welcome back, <span id=\"account-name\">Customer</span></h1><p id=\"account-mobile\"></p></div>\n      <span class=\"customer-profile-pill\" id=\"account-profile-status\">Your profile</span>\n    </header>\n    <div class=\"customer-summary-grid\">\n      <article class=\"customer-summary-card\"><span>Applications</span><strong id=\"account-app-count\">0</strong><small>Your saved service requests</small></article>\n      <article class=\"customer-summary-card\"><span>Profile</span><strong id=\"account-profile-summary\">In progress</strong><small>Keep your contact details current</small></article>\n      <article class=\"customer-summary-card\"><span>Username</span><strong>@<span id=\"account-summary-username\"></span></strong><small>Your private sign-in name</small></article>\n    </div>\n    <section class=\"customer-account-card customer-account-overview-card\">\n      <div class=\"customer-section-heading\"><div><span class=\"customer-section-kicker\">ACCOUNT DETAILS</span><h2>Personal information</h2></div><button type=\"button\" class=\"customer-secondary-button\" data-account-target=\"account-personal-section\">Edit profile <span>→</span></button></div>\n      <dl class=\"customer-account-details\"><div><dt>Full name</dt><dd id=\"account-full-name\">Add your name in profile details</dd></div><div><dt>Mobile number</dt><dd id=\"account-full-mobile\">Add your mobile number in profile details</dd></div><div><dt>Username</dt><dd id=\"account-detail-username\"></dd></div></dl>\n    </section>\n    <section class=\"customer-account-card customer-address-card\">\n      <div><span class=\"customer-section-kicker\">ADDRESS</span><h2>Shared only when needed</h2><p>Home-visit addresses are saved with that request. They are not added to your general profile.</p></div><span class=\"customer-address-icon\" aria-hidden=\"true\">⌖</span>\n    </section>\n    <section class=\"customer-account-card\" id=\"account-applications-section\">\n      <div class=\"customer-section-heading\"><div><span class=\"customer-section-kicker\">YOUR SERVICE HISTORY</span><h2>My applications</h2><p>View request status, your application number and uploaded files.</p></div><button class=\"customer-secondary-button\" type=\"button\" id=\"export-my-data\">Download my data</button></div>\n      <div id=\"account-applications\" class=\"customer-application-history\" aria-live=\"polite\">Loading your applications…</div>\n    </section>\n    <section class=\"customer-account-card\" id=\"account-personal-section\">\n      <div class=\"customer-section-heading\"><div><span class=\"customer-section-kicker\">PROFILE</span><h2>Personal information</h2><p>Update the details used for your Punjab CSC requests.</p></div></div>\n      <form id=\"customer-profile-form\" class=\"customer-profile-form\">\n        <label>Username<input name=\"username\" readonly autocomplete=\"username\"></label>\n        <label>Full name<input name=\"fullName\" required minlength=\"2\" maxlength=\"120\" autocomplete=\"name\" placeholder=\"Enter your full name\"></label>\n        <label>Mobile number<input name=\"mobile\" required inputmode=\"numeric\" pattern=\"[6-9][0-9]{9}\" maxlength=\"10\" autocomplete=\"tel\" placeholder=\"10-digit mobile number\"></label>\n        <button class=\"auth-submit\" type=\"submit\">Save profile <span>→</span></button>\n        <small class=\"password-note\" id=\"profile-note\">Your profile is private. Initial setup is saved to your account; later profile edits need owner approval.</small>\n        <div class=\"account-security-box\"><h3>Password recovery email</h3><p id=\"recovery-email-status\" class=\"password-note\">Add an email address and verify it using the one-time link. It will be used only for password recovery.</p>\n          <label>Recovery email<input name=\"recoveryEmail\" type=\"email\" maxlength=\"254\" autocomplete=\"email\" placeholder=\"name@example.com\"></label>\n          <label>Current password<input name=\"emailCurrentPassword\" type=\"password\" maxlength=\"128\" autocomplete=\"current-password\" placeholder=\"Confirm this email change\"></label>\n          <button class=\"auth-switch\" type=\"button\" id=\"verify-recovery-email\">Send verification link</button>\n          <small class=\"password-note\" id=\"recovery-email-note\" aria-live=\"polite\"></small>\n        </div>\n      </form>\n    </section>\n    <section class=\"customer-account-card\" id=\"account-security-section\">\n      <div class=\"customer-section-heading\"><div><span class=\"customer-section-kicker\">ACCOUNT SECURITY</span><h2>Change password</h2><p>Use your current password to choose a new one.</p></div></div>\n      <form id=\"customer-password-form\" class=\"customer-password-form\">\n        <label>Current password<input name=\"currentPassword\" type=\"password\" required maxlength=\"128\" autocomplete=\"current-password\"></label>\n        <label>New password<input name=\"newPassword\" type=\"password\" required minlength=\"12\" maxlength=\"128\" autocomplete=\"new-password\" pattern=\"(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,}\" placeholder=\"12+ characters, mixed case, number &amp; symbol\"></label>\n        <label>Confirm new password<input name=\"confirmPassword\" type=\"password\" required minlength=\"12\" maxlength=\"128\" autocomplete=\"new-password\"></label>\n        <button class=\"auth-submit\" type=\"submit\">Update password <span>→</span></button>\n        <small class=\"password-note\" id=\"change-password-note\">Your current password is checked before the change is saved.</small>\n      </form>\n    </section>\n  </main>\n</div>");
       modal.classList.add('auth-dialog');
+      const accountControls=document.createElement('section');accountControls.className='customer-account-card customer-account-actions';accountControls.innerHTML='<div class="customer-section-heading"><div><span class="customer-section-kicker">ACCOUNT CONTROLS</span><h2>Manage your account</h2><p>Edit your profile, request approved data access, sign out or permanently delete your account.</p></div><button type="button" class="customer-secondary-button" id="account-signout-visible">Sign out</button></div><div id="customer-delete-slot"></div>';
+      body.querySelector('.customer-summary-grid').after(accountControls);
+      accountControls.querySelector('#account-signout-visible').onclick=()=>body.querySelector('#account-logout').click();
       const profileForm=body.querySelector('#customer-profile-form');
       const profileNote=body.querySelector('#profile-note');
       profileForm.querySelector('.auth-submit').insertAdjacentHTML('beforebegin', '<div class="customer-photo-field"><label>Profile photo<input name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><input name="profilePhotoPath" type="hidden"><small class="password-note">Private to your account. JPG, PNG or WebP, up to 2 MB.</small><img id="customer-profile-photo-preview" alt="Private profile photo preview" hidden></div><label>Date of birth<input name="dateOfBirth" type="date"></label><label>Hobby<input name="hobby" maxlength="160" placeholder="Your hobby"></label><label>Village / town<input name="village" maxlength="100" autocomplete="address-level4" list="customer-profile-localities" placeholder="Search or enter a village / town"></label><datalist id="customer-profile-localities"></datalist><label>District<select name="district" autocomplete="address-level2"><option value="">Choose a district</option></select></label><label>Tehsil<select name="tehsil"><option value="">Choose a tehsil</option></select></label><label>State<select name="state" autocomplete="address-level1"><option value="Punjab">Punjab</option></select></label><small class="password-note customer-location-directory-note" id="customer-location-directory-note">Punjab district, tehsil and locality list loads securely from this website. Type your town if it is not listed.</small><fieldset class="customer-family-fieldset"><legend>Family details</legend><p class="password-note">Add names only when you have their permission. Keep this information private to your account.</p><label>Mother’s name<input name="motherName" maxlength="100" autocomplete="off"></label><label>Father’s name<input name="fatherName" maxlength="100" autocomplete="off"></label><label>Sister names<input name="sisterNames" maxlength="800" placeholder="Separate names with commas" autocomplete="off"></label><label>Brother names<input name="brotherNames" maxlength="800" placeholder="Separate names with commas" autocomplete="off"></label></fieldset><div class="customer-gps-field"><label class="customer-gps-consent"><input name="gpsLocationConsented" type="checkbox"><span>Allow saving my current GPS location in my private profile.</span></label><input name="gpsLatitude" type="hidden"><input name="gpsLongitude" type="hidden"><button type="button" class="customer-secondary-button" id="capture-profile-location">Use my current location</button><small class="password-note" id="profile-location-note" aria-live="polite">Location is requested only after you press the button. There is no background tracking.</small></div>');
@@ -829,14 +917,103 @@ const saveApplication=async(button,saveIncomplete=false)=>{const files=[...form.
         finally{button.disabled=false}
       };
       const passwordForm=body.querySelector('#customer-password-form'),changePasswordNote=body.querySelector('#change-password-note'),confirmNewPassword=passwordForm.elements.confirmPassword;
+      const authenticatorPanel=document.createElement('div');authenticatorPanel.className='customer-authenticator-panel account-security-box';authenticatorPanel.innerHTML='<h3>Google Authenticator</h3><p id="customer-authenticator-status">Check your authenticator settings.</p><button type="button" class="customer-secondary-button" id="customer-authenticator-action">Set up Google Authenticator</button><div id="customer-authenticator-setup"></div>';
+      passwordForm.before(authenticatorPanel);
+      const authenticatorStatus=authenticatorPanel.querySelector('#customer-authenticator-status'),authenticatorAction=authenticatorPanel.querySelector('#customer-authenticator-action'),authenticatorSetup=authenticatorPanel.querySelector('#customer-authenticator-setup');
+      const refreshCustomerAuthenticator=async()=>{
+        try{
+          const factors=await window.DeepCSCBackend.listFactors(),verified=(factors.totp||[]).find(item=>item.status==='verified');
+          authenticatorSetup.replaceChildren();
+          if(verified){
+            authenticatorStatus.textContent='Google Authenticator is enabled. A six-digit code is required at each new sign-in.';
+            authenticatorAction.textContent='Remove Google Authenticator';
+            authenticatorAction.onclick=async()=>{if(!confirm('Remove Google Authenticator from this account? Sign-in will no longer require an authenticator code.'))return;authenticatorAction.disabled=true;try{await window.DeepCSCBackend.removeAuthenticator(verified.id);notify('Google Authenticator was removed.');await showAccount()}catch(error){authenticatorStatus.textContent=error.message;authenticatorAction.disabled=false}};
+          }else{
+            authenticatorStatus.textContent='Add an authenticator app to protect your customer account. Keep access to the app; losing it can prevent sign-in.';
+            authenticatorAction.textContent='Set up Google Authenticator';
+            authenticatorAction.onclick=async()=>{
+              authenticatorAction.disabled=true;authenticatorSetup.textContent='Preparing secure setup…';
+              try{
+                const current=await window.DeepCSCBackend.listFactors();for(const pending of (current.totp||[]).filter(item=>item.status==='unverified'))await window.DeepCSCBackend.removeAuthenticator(pending.id);
+                const factor=await window.DeepCSCBackend.enrollAuthenticator(),form=document.createElement('form');form.className='customer-authenticator-setup';
+                const image=document.createElement('img');image.alt='Google Authenticator setup QR code';image.className='customer-totp-qr';image.src=factor.totp.qr_code;
+                const help=document.createElement('p');help.textContent='Scan this code in Google Authenticator. If scanning is unavailable, enter this private setup key:';
+                const secret=document.createElement('code');secret.textContent=factor.totp.secret;
+                const label=document.createElement('label');label.textContent='Six-digit verification code';const code=document.createElement('input');code.name='code';code.inputMode='numeric';code.autocomplete='one-time-code';code.pattern='[0-9]{6}';code.maxLength=6;code.required=true;code.placeholder='123456';label.append(code);
+                const verify=document.createElement('button');verify.type='submit';verify.className='auth-submit';verify.textContent='Verify and enable';
+                const result=document.createElement('small');result.className='password-note';result.setAttribute('aria-live','polite');
+                form.append(image,help,secret,label,verify,result);authenticatorSetup.replaceChildren(form);
+                form.onsubmit=async event=>{event.preventDefault();if(!/^[0-9]{6}$/.test(code.value.trim())){code.setCustomValidity('Enter all six digits from Google Authenticator.');code.reportValidity();return}verify.disabled=true;result.textContent='Verifying the authenticator…';try{const challenge=await window.DeepCSCBackend.challengeAuthenticator(factor.id);await window.DeepCSCBackend.verifyAuthenticator(factor.id,challenge.id,code.value);notify('Google Authenticator is enabled for this account.');await showAccount()}catch(error){result.textContent=error.message;verify.disabled=false}};
+              }catch(error){authenticatorSetup.textContent=error.message;authenticatorAction.disabled=false}
+            };
+          }
+        }catch(error){authenticatorStatus.textContent=error.message;authenticatorAction.disabled=true}
+      };
+      refreshCustomerAuthenticator();
       const checkNewPasswordMatch=()=>{confirmNewPassword.setCustomValidity(confirmNewPassword.value&&confirmNewPassword.value!==passwordForm.elements.newPassword.value?'Passwords do not match. Please check both fields.':'')};
       passwordForm.elements.newPassword.addEventListener('input',checkNewPasswordMatch);confirmNewPassword.addEventListener('input',checkNewPasswordMatch);
       passwordForm.onsubmit=async event=>{event.preventDefault();checkNewPasswordMatch();const next=passwordForm.elements.newPassword.value;if(next.length<12||!/[A-Z]/.test(next)||!/[a-z]/.test(next)||!/[0-9]/.test(next)||!/[^A-Za-z0-9]/.test(next)){const message='Use 12+ characters with uppercase and lowercase letters, a number and a symbol.';changePasswordNote.textContent=message;markFieldInvalid(passwordForm.elements.newPassword,message);return}const button=passwordForm.querySelector('.auth-submit');button.disabled=true;changePasswordNote.textContent='Checking your current password…';try{await window.DeepCSCBackend.changeCustomerPassword(passwordForm.elements.currentPassword.value,next);notify('Your password has been updated.');await showAccount()}catch(error){changePasswordNote.textContent=error.message}finally{button.disabled=false}};
-      passwordForm.insertAdjacentHTML('afterend','<div class="customer-delete-account"><h3>Delete account</h3><p>This permanently removes your account, applications, private documents, family details and reviews. This cannot be undone.</p><label>Current password<input name="deleteCurrentPassword" type="password" maxlength="128" autocomplete="current-password"></label><label>Type your username to confirm<input name="deleteConfirmUsername" maxlength="24" autocomplete="off"></label><button class="customer-delete-button" type="button" id="delete-customer-account">Permanently delete my account</button><small class="password-note" id="delete-customer-account-note" aria-live="polite"></small></div>');
+      body.querySelector('#customer-delete-slot').insertAdjacentHTML('beforeend','<div class="customer-delete-account"><h3>Delete account</h3><p>This permanently removes your account, applications, private documents, family details and reviews. This cannot be undone.</p><label>Current password<input name="deleteCurrentPassword" type="password" maxlength="128" autocomplete="current-password"></label><label>Type your username to confirm<input name="deleteConfirmUsername" maxlength="24" autocomplete="off"></label><button class="customer-delete-button" type="button" id="delete-customer-account">Permanently delete my account</button><small class="password-note" id="delete-customer-account-note" aria-live="polite"></small></div>');
       body.querySelector('#delete-customer-account').onclick=async event=>{const button=event.currentTarget,note=body.querySelector('#delete-customer-account-note'),deleteBox=button.closest('.customer-delete-account'),typed=deleteBox.querySelector('[name="deleteConfirmUsername"]').value.trim(),password=deleteBox.querySelector('[name="deleteCurrentPassword"]').value;if(!confirm('Permanently delete your Punjab CSC account and all data attached to it? This cannot be undone.'))return;if(typed.toLowerCase()!==String(account.username||'').toLowerCase()){note.textContent='The username did not match. Nothing was deleted.';return}if(!password){note.textContent='Enter your current password first.';return}button.disabled=true;note.textContent='Rechecking your password and removing private files…';try{await window.DeepCSCBackend.deleteOwnCustomerAccount(typed,password);await window.DeepCSCBackend.signOut();clearSignedIn();unlockWebsite();if(modal.open)modal.close();notify('Your account and private data have been deleted.')}catch(error){note.textContent=error.message;button.disabled=false}};
       const list=body.querySelector('#account-applications');
       const exportButton=body.querySelector('#export-my-data');
-      exportButton.onclick=async()=>{exportButton.disabled=true;try{const data=await window.DeepCSCBackend.exportMyData();const file=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download='punjab-csc-my-data-'+new Date().toISOString().slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);notify('Your own account data has been downloaded.')}catch(error){notify(error.message)}finally{exportButton.disabled=false}};
+      exportButton.textContent='Request / download my data';
+      const dataAccessPanel=document.createElement('div');dataAccessPanel.className='customer-data-access-panel';
+      dataAccessPanel.innerHTML='<strong>Private data controls</strong><p>Downloads and profile-backup imports need owner approval first. A download contains your profile and application details; uploaded files stay private and are not bundled into the backup.</p><label>Choose a profile backup JSON<input id="customer-profile-import-file" type="file" accept=".json,application/json"></label><button type="button" class="customer-secondary-button" id="request-profile-import">Request profile import approval</button><small id="customer-data-access-status" class="password-note" role="status" aria-live="polite"></small><div id="customer-data-import-requests"></div>';
+      list.before(dataAccessPanel);
+      const dataAccessStatus=dataAccessPanel.querySelector('#customer-data-access-status');
+      const renderCustomerDataRequests=async()=>{
+        try{
+          const requests=await window.DeepCSCBackend.listMyCustomerDataAccessRequests();
+          const latestExport=requests.find(item=>item.request_type==='export'&&item.status!=='rejected'&&item.status!=='consumed');
+          if(latestExport?.status==='pending'){exportButton.textContent='Download request waiting for owner';exportButton.disabled=false}
+          else if(latestExport?.status==='approved'){exportButton.textContent='Download approved data';exportButton.disabled=false}
+          else{exportButton.textContent='Request / download my data';exportButton.disabled=false}
+          const importList=dataAccessPanel.querySelector('#customer-data-import-requests');importList.replaceChildren();
+          requests.filter(item=>item.request_type==='import_profile').slice(0,5).forEach(item=>{
+            const row=document.createElement('div');row.className='customer-data-request-row';
+            const label=document.createElement('span');label.textContent='Profile import · '+item.status+' · '+new Date(item.requested_at).toLocaleDateString();
+            row.append(label);
+            if(item.status==='approved'){
+              const apply=document.createElement('button');apply.type='button';apply.className='customer-secondary-button';apply.textContent='Apply approved import';
+              apply.onclick=async()=>{apply.disabled=true;try{await window.DeepCSCBackend.applyCustomerProfileImport(item.id);notify('Approved profile backup restored to your account.');await showAccount()}catch(error){apply.disabled=false;dataAccessStatus.textContent=error.message}};
+              row.append(apply);
+            }
+            if(item.review_note){const reason=document.createElement('small');reason.textContent=item.review_note;row.append(reason)}
+            importList.append(row);
+          });
+        }catch(error){dataAccessStatus.textContent=error.message}
+      };
+      exportButton.onclick=async()=>{
+        exportButton.disabled=true;dataAccessStatus.textContent='Checking owner approval…';
+        try{
+          const requests=await window.DeepCSCBackend.listMyCustomerDataAccessRequests();
+          const approved=requests.find(item=>item.request_type==='export'&&item.status==='approved');
+          const pending=requests.find(item=>item.request_type==='export'&&item.status==='pending');
+          if(approved){
+            const data=await window.DeepCSCBackend.consumeCustomerExportRequest(approved.id);
+            const file=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download='punjab-csc-my-data-'+new Date().toISOString().slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);dataAccessStatus.textContent='Your approved account backup downloaded.';notify('Your approved account backup was downloaded.');
+          }else if(pending){dataAccessStatus.textContent='Your download request is waiting for owner approval.'}
+          else{if(!await window.DeepCSCBackend.getCustomerProfile())throw new Error('Complete your profile before requesting a data download.');await window.DeepCSCBackend.createCustomerDataAccessRequest('export');dataAccessStatus.textContent='Download request sent. It will appear here after the owner reviews it.';notify('Download approval requested.')}
+          await renderCustomerDataRequests();
+        }catch(error){dataAccessStatus.textContent=error.message}
+        finally{exportButton.disabled=false}
+      };
+      dataAccessPanel.querySelector('#request-profile-import').onclick=async event=>{
+        const button=event.currentTarget,file=dataAccessPanel.querySelector('#customer-profile-import-file').files?.[0];
+        if(!file){dataAccessStatus.textContent='Choose your own previously downloaded profile JSON backup first.';return}
+        if(file.size>32768){dataAccessStatus.textContent='Profile backup must be smaller than 32 KB.';return}
+        button.disabled=true;dataAccessStatus.textContent='Checking the private profile backup…';
+        try{
+          const backup=JSON.parse(await file.text());
+          if(backup?.username!==account.username||backup?.profile?.user_id!==account.id)throw new Error('Choose a backup created from this same signed-in account.');
+          await window.DeepCSCBackend.createCustomerDataAccessRequest('import_profile',{profile:backup.profile});
+          dataAccessStatus.textContent='Profile import request sent. The owner must approve it before you can restore this backup.';
+          dataAccessPanel.querySelector('#customer-profile-import-file').value='';notify('Profile import approval requested.');await renderCustomerDataRequests();
+        }catch(error){dataAccessStatus.textContent=error instanceof SyntaxError?'This is not a valid JSON profile backup.':error.message}
+        finally{button.disabled=false}
+      };
+      renderCustomerDataRequests();
       try{
         const profile=await window.DeepCSCBackend.getCustomerProfile();
         locationPicker.setLocation({district:profile?.district||'Sangrur',tehsil:profile?.tehsil||'',village:profile?.village||''});profileForm.elements.state.value='Punjab';

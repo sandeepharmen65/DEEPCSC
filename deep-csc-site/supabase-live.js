@@ -200,9 +200,19 @@
     const username = String(confirmUsername || '').trim().toLowerCase();
     if (username !== String(account.username || '').toLowerCase()) throw new Error('Type your username exactly to confirm account deletion.');
     const originalUserId = account.id;
+    const originalAccount = account;
+    const originalSession = session;
     if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 128) throw new Error('Enter your current password to confirm account deletion.');
-    await auth('login', { username, password: currentPassword });
-    if (!account || account.id !== originalUserId) throw new Error('Sign in again with this account before deleting it.');
+    let passwordVerified = false;
+    try {
+      await auth('login', { username, password: currentPassword });
+      passwordVerified = Boolean(account && account.id === originalUserId);
+    } finally {
+      // Keep an enrolled customer's AAL2 session after checking the password.
+      session = originalSession;
+      account = originalAccount;
+    }
+    if (!passwordVerified) throw new Error('Sign in again with this account before deleting it.');
     return request('/functions/v1/customer-account-delete', {
       method: 'POST', body: { confirmUsername: username }
     });
@@ -652,6 +662,56 @@
     return submitCustomerChangeRequest('document', document, 'restore');
   }
 
+  async function createCustomerDataAccessRequest(requestType, payload = {}) {
+    requireCustomerChangeActor();
+    if (!['export', 'import_profile'].includes(requestType)) throw new Error('Choose a supported account data request.');
+    const safePayload = requestType === 'export' ? {} : { profile: payload && payload.profile };
+    if (requestType === 'import_profile' && (!safePayload.profile || typeof safePayload.profile !== 'object' || Array.isArray(safePayload.profile))) {
+      throw new Error('Choose a valid Punjab CSC profile backup file.');
+    }
+    const result = await request('/rest/v1/customer_data_access_requests', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: { customer_id: account.id, request_type: requestType, payload: safePayload }
+    });
+    const row = Array.isArray(result) ? result[0] : result;
+    if (!row?.id) throw new Error('Your request could not be sent for owner approval.');
+    return row;
+  }
+
+  async function listMyCustomerDataAccessRequests() {
+    requireCustomerChangeActor();
+    return request('/rest/v1/customer_data_access_requests?select=id,request_type,status,requested_at,reviewed_at,review_note,fulfilled_at&customer_id=eq.' + encodeURIComponent(account.id) + '&order=requested_at.desc&limit=30');
+  }
+
+  async function consumeCustomerExportRequest(requestId) {
+    requireCustomerChangeActor();
+    if (!/^[0-9a-f-]{36}$/i.test(String(requestId || ''))) throw new Error('Download request reference is invalid.');
+    const result = await request('/rest/v1/rpc/consume_customer_data_export_request', { method: 'POST', body: { p_request_id: requestId } });
+    if (result !== true) throw new Error('Owner approval is missing or this download request was already used.');
+    return exportMyData();
+  }
+
+  async function applyCustomerProfileImport(requestId) {
+    requireCustomerChangeActor();
+    if (!/^[0-9a-f-]{36}$/i.test(String(requestId || ''))) throw new Error('Import request reference is invalid.');
+    return request('/rest/v1/rpc/apply_customer_profile_import', { method: 'POST', body: { p_request_id: requestId } });
+  }
+
+  async function listOwnerCustomerDataAccessRequests() {
+    requireOwnerAal2();
+    return request('/rest/v1/customer_data_access_requests?select=id,customer_id,request_type,payload,status,requested_at&status=eq.pending&order=requested_at.asc&limit=100');
+  }
+
+  async function reviewCustomerDataAccessRequest(requestId, approve, reason = '') {
+    requireOwnerAal2();
+    if (!/^[0-9a-f-]{36}$/i.test(String(requestId || ''))) throw new Error('Data request reference is invalid.');
+    return request('/rest/v1/rpc/review_customer_data_access_request', {
+      method: 'POST',
+      body: { p_request_id: requestId, p_approve: Boolean(approve), p_reason: String(reason || '').slice(0, 500) }
+    });
+  }
+
   async function exportMyData() {
     const profile = await getCustomerProfile();
     if (!profile) throw new Error('Create your customer profile before exporting your data.');
@@ -742,7 +802,7 @@
       method: 'POST',
       body: { challenge_id: challengeId, code: String(code).replace(/\D/g, '') }
     });
-    if (result && result.access_token) setSession(result);
+    if (result && result.access_token) setSession(result, account && account.username || '');
     return result;
   }
 
@@ -760,6 +820,29 @@
   async function listPublicOffers() {
     const now = encodeURIComponent(new Date().toISOString());
     return request('/rest/v1/site_offers?select=id,title,message,button_label,starts_at,ends_at&active=eq.true&starts_at=lte.' + now + '&ends_at=gt.' + now + '&order=starts_at.desc&limit=1', { auth: false });
+  }
+
+  async function listOwnerCustomerDirectory() {
+    requireOwnerAal2();
+    return request('/rest/v1/rpc/owner_customer_directory', { method: 'POST', body: {} });
+  }
+
+  async function setOwnerCustomerActive(userId, active, note = '') {
+    requireOwnerAal2();
+    if (!/^[0-9a-f-]{36}$/i.test(String(userId || ''))) throw new Error('Customer account reference is invalid.');
+    return request('/rest/v1/rpc/owner_set_customer_account_active', {
+      method: 'POST',
+      body: { p_customer_id: userId, p_active: Boolean(active), p_note: String(note || '').slice(0, 500) }
+    });
+  }
+
+  async function deleteOwnerCustomerAccount(userId) {
+    requireOwnerAal2();
+    if (!/^[0-9a-f-]{36}$/i.test(String(userId || ''))) throw new Error('Customer account reference is invalid.');
+    return request('/functions/v1/owner-customer-admin', {
+      method: 'POST',
+      body: { action: 'delete', userId }
+    });
   }
 
   async function listOwnerCustomersSince(isoTime) {
@@ -1228,6 +1311,12 @@
     createApplication,
     createOwnerApplication,
     exportMyData,
+    createCustomerDataAccessRequest,
+    listMyCustomerDataAccessRequests,
+    consumeCustomerExportRequest,
+    applyCustomerProfileImport,
+    listOwnerCustomerDataAccessRequests,
+    reviewCustomerDataAccessRequest,
     updateMyApplication,
     archiveMyApplication,
     restoreMyApplication,
@@ -1252,6 +1341,9 @@
     listOwnerApplications,
     listPublicOffers,
     listOwnerCustomersSince,
+    listOwnerCustomerDirectory,
+    setOwnerCustomerActive,
+    deleteOwnerCustomerAccount,
     listOwnerOffers,
     saveOwnerOffer,
     updateOwnerOffer,

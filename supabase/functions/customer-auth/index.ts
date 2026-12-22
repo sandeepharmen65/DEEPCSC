@@ -346,6 +346,16 @@ Deno.serve(async (request) => {
     return json({ error: 'Sign-in is temporarily unavailable. Try again shortly.' }, 503, origin);
   }
 
+  if (mode === 'login') {
+    const handle = await serviceRequest('/rest/v1/customer_login_handles?select=user_id&username=' + encodeURIComponent(username) + '&limit=1');
+    const userId = Array.isArray(handle.data) ? String(handle.data[0]?.user_id || '') : '';
+    if (!handle.response.ok || !userId) return json({ error: 'Account status could not be checked. Try again shortly.' }, 503, origin);
+    const status = await serviceRequest('/rest/v1/customer_account_controls?select=is_active&user_id=eq.' + encodeURIComponent(userId) + '&limit=1');
+    if (!status.response.ok) return json({ error: 'Account status could not be checked. Try again shortly.' }, 503, origin);
+    const control = Array.isArray(status.data) ? status.data[0] : null;
+    if (control && control.is_active === false) return json({ error: 'This account is temporarily inactive. Contact Punjab CSC for help.' }, 403, origin);
+  }
+
   if (mode === 'login' || mode === 'register') {
     const usernameHash = mode === 'login'
       ? loginLockoutHash

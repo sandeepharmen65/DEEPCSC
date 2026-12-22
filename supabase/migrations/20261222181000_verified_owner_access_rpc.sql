@@ -1,0 +1,9 @@
+begin;
+create or replace function public.verify_punjab_csc_owner_access()
+returns boolean language sql stable security definer set search_path = ''
+as $function$
+  select (select private.is_punjab_csc_owner())
+$function$;
+revoke all on function public.verify_punjab_csc_owner_access() from public, anon;
+grant execute on function public.verify_punjab_csc_owner_access() to authenticated;
+commit;
