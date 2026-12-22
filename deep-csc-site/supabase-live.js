@@ -571,13 +571,14 @@
     const rating = Number(input.rating);
     const words = reviewText.split(/\s+/).filter(Boolean).length;
     if (!displayName || displayName.length > 80) throw new Error('Enter a display name up to 80 characters.');
-    if (![4, 5].includes(rating)) throw new Error('Choose a 4-star or 5-star rating.');
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('Choose a rating from 1 to 5 stars.');
     if (reviewText.length < 1 || reviewText.length > 3000 || words < 50) throw new Error('Write at least 50 words, up to 3,000 characters.');
-    if (input.publicConsent !== true) throw new Error('Please agree before your review can be considered for public display.');
+    const publicConsent = input.publicConsent === true;
+    if (rating >= 4 && !publicConsent) throw new Error('Consent is required before a 4- or 5-star review can be considered for public display.');
     return request('/rest/v1/customer_reviews', {
       method: 'POST',
       headers: { Prefer: 'return=representation' },
-      body: { customer_id: account.id, display_name: displayName, rating, review_text: reviewText, public_consent: true, moderation_status: 'pending' }
+      body: { customer_id: account.id, display_name: displayName, rating, review_text: reviewText, public_consent: rating >= 4 && publicConsent, moderation_status: 'pending' }
     });
   }
 
