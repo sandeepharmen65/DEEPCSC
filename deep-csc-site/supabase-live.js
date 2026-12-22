@@ -827,6 +827,27 @@
     return request('/rest/v1/rpc/owner_customer_directory', { method: 'POST', body: {} });
   }
 
+  async function createOwnerCustomerProfilePhotoLink(userId, objectPath) {
+    requireOwnerAal2();
+    const customerId = String(userId || '');
+    const path = String(objectPath || '');
+    const segments = path.split('/');
+    if (!/^[0-9a-f-]{36}$/i.test(customerId) || segments.length !== 3
+        || segments[0] !== customerId || segments[1] !== 'profile'
+        || !/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(segments[2])) {
+      throw new Error('This customer profile photo reference is invalid.');
+    }
+    const profile = await request('/rest/v1/customer_profiles?select=user_id&user_id=eq.'
+      + encodeURIComponent(customerId) + '&profile_photo_path=eq.' + encodeURIComponent(path) + '&limit=1');
+    if (!Array.isArray(profile) || profile.length !== 1) throw new Error('This private customer photo is no longer available.');
+    const encodedPath = segments.map(encodeURIComponent).join('/');
+    const signed = await request('/storage/v1/object/sign/' + profilePhotoBucket + '/' + encodedPath, {
+      method: 'POST', body: { expiresIn: 60 }
+    });
+    if (!signed.signedURL) throw new Error('Could not create a private profile photo link.');
+    return signed.signedURL.startsWith('http') ? signed.signedURL : url + signed.signedURL;
+  }
+
   async function setOwnerCustomerActive(userId, active, note = '') {
     requireOwnerAal2();
     if (!/^[0-9a-f-]{36}$/i.test(String(userId || ''))) throw new Error('Customer account reference is invalid.');
@@ -1342,6 +1363,7 @@
     listPublicOffers,
     listOwnerCustomersSince,
     listOwnerCustomerDirectory,
+    createOwnerCustomerProfilePhotoLink,
     setOwnerCustomerActive,
     deleteOwnerCustomerAccount,
     listOwnerOffers,
