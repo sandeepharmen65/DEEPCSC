@@ -311,9 +311,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) throw new Error('Enter a valid recovery email address.');
     if (!String(currentPassword || '')) throw new Error('Enter your current password to verify this change.');
     const currentAuthEmail = String(session.user && session.user.email || '').trim().toLowerCase();
-    if (!account.recoveryEmailVerified || !currentAuthEmail || currentAuthEmail.endsWith('@accounts.invalid')) {
-      throw new Error('This account has no verified current inbox. Security requires confirmation at both the current and new email addresses, so a recovery email cannot be added to this username-only account yet. Contact Punjab CSC for account recovery.');
-    }
+    if (!currentAuthEmail) throw new Error('Could not verify this account. Sign in again and retry.');
     if (address === String(account.email || '').toLowerCase() && account.recoveryEmailVerified) return { status: 'already_verified' };
     const username = account.username;
     await auth('login', { username, password: currentPassword });

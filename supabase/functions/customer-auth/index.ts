@@ -124,14 +124,34 @@ async function consumeLimit(address: string, mode: string) {
 }
 
 async function loginLockoutRequest(rpcName: string, usernameHash: string) {
-  const { response, data } = await serviceRequest(`/rest/v1/rpc/${rpcName}`, {
-    method: 'POST',
-    body: JSON.stringify({ p_username_hash: usernameHash })
-  });
-  if (!response.ok || typeof data !== 'boolean') {
+  let response: Response;
+  let data: unknown;
+  try {
+    const result = await serviceRequest(`/rest/v1/rpc/${rpcName}`, {
+      method: 'POST',
+      body: JSON.stringify({ p_username_hash: usernameHash })
+    });
+    response = result.response;
+    data = result.data;
+  } catch {
+    console.error('customer-auth lockout RPC transport failure', rpcName);
     throw new Error('Login lockout service is temporarily unavailable.');
   }
-  return data;
+  if (!response.ok) {
+    const errorCode = data && typeof data === 'object' && 'code' in data && typeof data.code === 'string'
+      ? data.code.slice(0, 40)
+      : 'unexpected_response';
+    console.error('customer-auth lockout RPC failure', rpcName, response.status, errorCode);
+    throw new Error('Login lockout service is temporarily unavailable.');
+  }
+  if (rpcName === 'customer_auth_login_is_locked' && typeof data !== 'boolean') {
+    console.error('customer-auth lockout check returned an invalid response', response.status, Array.isArray(data) ? 'array' : data === null ? 'null' : typeof data);
+    throw new Error('Login lockout service is temporarily unavailable.');
+  }
+  // The record and clear RPCs have already completed when PostgREST returns
+  // 2xx. Their response body is not needed; only the pre-login lock check must
+  // return a boolean to decide whether sign-in can proceed.
+  return typeof data === 'boolean' ? data : false;
 }
 
 Deno.serve(async (request) => {
