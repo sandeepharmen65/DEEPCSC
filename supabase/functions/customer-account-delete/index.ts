@@ -45,10 +45,30 @@ async function readBody(request: Request) {
   const text = await request.text();
   if (new TextEncoder().encode(text).byteLength > 2048) throw new Error('Request is too large.');
   const body = JSON.parse(text);
-  if (!body || Array.isArray(body) || typeof body !== 'object' || Object.keys(body).some(key => key !== 'confirmUsername')) throw new Error('Invalid confirmation.');
+  if (!body || Array.isArray(body) || typeof body !== 'object' || Object.keys(body).some(key => !['confirmUsername', 'currentPassword'].includes(key))) throw new Error('Invalid confirmation.');
   const confirmUsername = String(body.confirmUsername || '').trim().toLowerCase();
+  const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
   if (!/^[a-z0-9_]{3,24}$/.test(confirmUsername)) throw new Error('Type your username to confirm deletion.');
-  return confirmUsername;
+  if (!currentPassword || currentPassword.length > 128) throw new Error('Enter your current password to confirm deletion.');
+  return { confirmUsername, currentPassword };
+}
+
+async function consumeReauthenticationLimit(userId: string) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(serviceKey),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`customer-account-delete:${userId}`));
+  const bucketHash = Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, '0')).join('');
+  const { response, data } = await serviceRequest('/rest/v1/rpc/consume_customer_auth_rate_limit', {
+    method: 'POST',
+    body: JSON.stringify({ p_bucket_hash: bucketHash, p_limit: 5, p_window_seconds: 900 })
+  });
+  if (!response.ok || typeof data !== 'boolean') return null;
+  return data;
 }
 
 async function serviceRequest(path: string, init: RequestInit = {}) {
@@ -111,9 +131,10 @@ Deno.serve(async request => {
   const publicKey = request.headers.get('apikey') || '';
   if (!accessToken || !publicKey) return reply({ error: 'Sign in again before deleting your account.' }, 401, origin);
 
-  let username = '';
-  try { username = await readBody(request); }
+  let confirmation: { confirmUsername: string; currentPassword: string };
+  try { confirmation = await readBody(request); }
   catch (error) { return reply({ error: error instanceof Error ? error.message : 'Invalid confirmation.' }, 400, origin); }
+  const { confirmUsername: username, currentPassword } = confirmation;
 
   const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
     headers: { apikey: publicKey, Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
@@ -126,6 +147,25 @@ Deno.serve(async request => {
   const row = Array.isArray(handle.data) ? handle.data[0] : null;
   if (!handle.response.ok || !row || row.user_id !== userId) return reply({ error: 'Only a customer account can be deleted here.' }, 403, origin);
   if (String(row.username).toLowerCase() !== username) return reply({ error: 'The username did not match. Nothing was deleted.' }, 400, origin);
+
+  let allowed: boolean | null;
+  try { allowed = await consumeReauthenticationLimit(userId); }
+  catch { allowed = null; }
+  if (allowed === false) return reply({ error: 'Too many password checks. Wait 15 minutes before trying again.' }, 429, origin);
+  if (allowed !== true) return reply({ error: 'Account security is temporarily unavailable. Nothing was deleted.' }, 503, origin);
+
+  const authEmail = String(userData?.email || '').trim();
+  if (!authEmail || authEmail.length > 254) return reply({ error: 'Your account could not be verified. Nothing was deleted.' }, 401, origin);
+  const reauthenticated = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: publicKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: authEmail, password: currentPassword }),
+    cache: 'no-store'
+  });
+  const reauthenticatedUser = await reauthenticated.json().catch(() => null);
+  if (!reauthenticated.ok || String(reauthenticatedUser?.user?.id || '') !== userId) {
+    return reply({ error: 'The current password could not be verified. Nothing was deleted.' }, 401, origin);
+  }
 
   try {
     for (const storageBucket of buckets) {

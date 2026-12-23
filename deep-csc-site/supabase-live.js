@@ -214,7 +214,7 @@
     }
     if (!passwordVerified) throw new Error('Sign in again with this account before deleting it.');
     return request('/functions/v1/customer-account-delete', {
-      method: 'POST', body: { confirmUsername: username }
+      method: 'POST', body: { confirmUsername: username, currentPassword }
     });
   }
 
