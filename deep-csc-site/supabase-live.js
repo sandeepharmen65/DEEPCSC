@@ -199,20 +199,7 @@
     requireCustomerChangeActor();
     const username = String(confirmUsername || '').trim().toLowerCase();
     if (username !== String(account.username || '').toLowerCase()) throw new Error('Type your username exactly to confirm account deletion.');
-    const originalUserId = account.id;
-    const originalAccount = account;
-    const originalSession = session;
     if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > 128) throw new Error('Enter your current password to confirm account deletion.');
-    let passwordVerified = false;
-    try {
-      await auth('login', { username, password: currentPassword });
-      passwordVerified = Boolean(account && account.id === originalUserId);
-    } finally {
-      // Keep an enrolled customer's AAL2 session after checking the password.
-      session = originalSession;
-      account = originalAccount;
-    }
-    if (!passwordVerified) throw new Error('Sign in again with this account before deleting it.');
     return request('/functions/v1/customer-account-delete', {
       method: 'POST', body: { confirmUsername: username, currentPassword }
     });
