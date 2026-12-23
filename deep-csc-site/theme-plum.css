@@ -245,7 +245,8 @@ body.application-open{overflow:hidden}body.application-open::after{content:"";po
 .booking-map-control,.booking-map-recenter{min-height:34px;padding:5px 11px;border:1px solid #76516f;border-radius:8px;background:#38263c;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
 .booking-map-control{width:36px;padding:4px;font-size:18px}
 .booking-map-control:hover,.booking-map-recenter:hover,.booking-map-control:focus-visible,.booking-map-recenter:focus-visible{outline:2px solid #ff6a3560;outline-offset:2px;border-color:var(--ember);background:#493044}
-.booking-pin-map{position:relative;height:clamp(235px,32vw,330px);overflow:hidden;border:1px solid #82617b;border-radius:10px;background:#dbe8d7;touch-action:none;cursor:crosshair;isolation:isolate}
+.booking-pin-map{position:relative;height:clamp(235px,32vw,330px);overflow:hidden;border:1px solid #82617b;border-radius:10px;background:#dbe8d7;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;cursor:grab;isolation:isolate}
+.booking-pin-map:active{cursor:grabbing}
 .booking-map-tiles{position:absolute;inset:0;overflow:hidden}
 .booking-map-tile{position:absolute;width:256px;height:256px;max-width:none;border:0;user-select:none;pointer-events:none}
 .booking-map-pin{position:absolute;z-index:2;width:23px;height:23px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#ed582b;box-shadow:0 2px 9px #0008;transform:translate(-50%,-100%) rotate(-45deg);pointer-events:none}
@@ -253,6 +254,9 @@ body.application-open{overflow:hidden}body.application-open::after{content:"";po
 .booking-map-attribution{position:absolute;right:4px;bottom:4px;z-index:3;padding:3px 5px;border-radius:4px;background:#ffffffdf;color:#172b20!important;font:10px/1.2 Arial,sans-serif;text-decoration:none}
 .booking-map-attribution:hover{text-decoration:underline}
 .booking-map-privacy,.doorstep-location-status{display:block;color:#d9cbdc;font-size:9px;line-height:1.55}
+.booking-map-address{display:block;color:#fff3e8;font-size:10px;font-weight:700;line-height:1.6}
+.booking-map-address[hidden],.booking-map-google-link[hidden]{display:none}
+.booking-map-google-link{justify-self:start;color:#ffbc9d;font-size:10px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .doorstep-location-status{min-height:15px;color:#ffbc9d}
 .shop-booking-form .doorstep-location-button{justify-self:start;min-height:36px;padding:8px 12px;border:1px solid #76516f;border-radius:8px;background:#38263c;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
 .shop-booking-form .doorstep-location-button:disabled{opacity:.6;cursor:wait}
@@ -275,3 +279,4 @@ body.application-open{overflow:hidden}body.application-open::after{content:"";po
 @media(max-width:560px){.shop-booking-section{padding-inline:16px}.shop-booking-layout{gap:15px}.shop-booking-intro{padding:20px}.shop-booking-intro ul{grid-template-columns:1fr}.shop-booking-form{padding:17px!important}.shop-booking-form .applicant-grid{grid-template-columns:1fr}.booking-pin-map{height:245px}.shop-booking-payment-actions{display:grid}.shop-booking-payment-actions .button{justify-content:center}.shop-deposit-summary{grid-template-columns:1fr}.shop-deposit-summary strong{text-align:left}}
 .customer-account-portal select{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #59445d;border-radius:9px;background:#170f1b;color:#fff9fc;font:500 11px 'DM Sans',Arial,sans-serif;box-shadow:inset 0 2px 7px #08050d70}.customer-account-portal select:focus{outline:0;border-color:var(--ember);box-shadow:0 0 0 3px #ff6a3535,0 7px 18px #ff6a351c}.customer-location-directory-note{grid-column:1/-1}
 .customer-gps-live-controls{display:flex;flex-wrap:wrap;gap:8px}.customer-gps-live-controls button{min-height:36px}.customer-gps-live-controls button:disabled{opacity:.55;cursor:not-allowed}.customer-gps-stop-button{border-color:#8c514e!important;background:#402326!important}.customer-gps-field #profile-location-note{grid-column:1/-1;min-height:1.5em}
+.footer-customer-care p a{color:inherit;text-decoration:none}.footer-customer-care p a:hover,.footer-customer-care p a:focus-visible{color:#ffbc9d;text-decoration:underline;text-underline-offset:3px}
