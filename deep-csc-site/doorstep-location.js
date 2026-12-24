@@ -190,11 +190,14 @@
     let pinch = null;
     let suppressTap = false;
     let wheelRemainder = 0;
+    let renderFrame = 0;
+    let mapReady = false;
     let lookupTimer = 0;
     let lastLookupAt = 0;
     let lookupController = null;
     const pointers = new Map();
     const lookupCache = new Map();
+    const tileCache = new Map();
 
     const renderCopy = () => {
       const text = words();
@@ -226,6 +229,11 @@
     };
 
     const renderMap = () => {
+      if (renderFrame) {
+        cancelAnimationFrame(renderFrame);
+        renderFrame = 0;
+      }
+      if (!mapReady) return;
       const rect = map.getBoundingClientRect();
       const width = rect.width;
       const height = rect.height;
@@ -236,26 +244,49 @@
       const lastX = Math.floor((left + width) / tileSize);
       const firstY = Math.floor(top / tileSize);
       const lastY = Math.floor((top + height) / tileSize);
-      tileLayer.replaceChildren();
       tileLayer.style.transform = '';
       const tileCount = 2 ** zoom;
+      const visibleTiles = new Set();
       for (let tileY = firstY; tileY <= lastY; tileY += 1) {
         if (tileY < 0 || tileY >= tileCount) continue;
         for (let tileX = firstX; tileX <= lastX; tileX += 1) {
-          const image = document.createElement('img');
-          image.alt = '';
-          image.draggable = false;
-          image.setAttribute('aria-hidden', 'true');
-          image.className = 'booking-map-tile';
+          const wrappedX = ((tileX % tileCount) + tileCount) % tileCount;
+          const key = `${zoom}/${wrappedX}/${tileY}`;
+          visibleTiles.add(key);
+          let image = tileCache.get(key);
+          if (!image) {
+            image = document.createElement('img');
+            image.alt = '';
+            image.draggable = false;
+            image.setAttribute('aria-hidden', 'true');
+            image.className = 'booking-map-tile';
+            image.dataset.tileKey = key;
+            image.src = tileTemplate.replace('{z}', String(zoom)).replace('{x}', String(wrappedX)).replace('{y}', String(tileY));
+            image.addEventListener('error', () => { mapNote.textContent = words().mapError; }, { once: true });
+            tileCache.set(key, image);
+          }
           image.style.left = `${tileX * tileSize - left}px`;
           image.style.top = `${tileY * tileSize - top}px`;
-          const wrappedX = ((tileX % tileCount) + tileCount) % tileCount;
-          image.src = tileTemplate.replace('{z}', String(zoom)).replace('{x}', String(wrappedX)).replace('{y}', String(tileY));
-          image.addEventListener('error', () => { mapNote.textContent = words().mapError; }, { once: true });
-          tileLayer.append(image);
+          if (image.parentElement !== tileLayer) tileLayer.append(image);
         }
       }
+      for (const image of [...tileLayer.children]) {
+        if (!visibleTiles.has(image.dataset.tileKey)) image.remove();
+      }
+      while (tileCache.size > 64) {
+        const staleKey = [...tileCache.keys()].find(key => !visibleTiles.has(key));
+        if (!staleKey) break;
+        tileCache.delete(staleKey);
+      }
       paintPin(width, height, left, top);
+    };
+
+    const scheduleMapRender = () => {
+      if (renderFrame) return;
+      renderFrame = requestAnimationFrame(() => {
+        renderFrame = 0;
+        renderMap();
+      });
     };
 
     const reverseLookup = point => {
@@ -390,11 +421,11 @@
         const [a, b] = [...pointers.values()];
         const middle = midpoint(a, b);
         const ratio = distance(a, b) / pinch.distance;
-        zoom = clampZoom(pinch.zoom + Math.round(Math.log2(Math.max(0.25, ratio))));
+        zoom = clampZoom(pinch.zoom + Math.round(Math.log2(Math.max(0.25, ratio)) * 2));
         const rect = map.getBoundingClientRect();
         const world = project(pinch.anchor.latitude, pinch.anchor.longitude, zoom);
         center = { x: world.x - middle.x + rect.left + rect.width / 2, y: world.y - middle.y + rect.top + rect.height / 2 };
-        renderMap();
+        scheduleMapRender();
       }
     });
     map.addEventListener('pointerup', event => {
@@ -426,15 +457,22 @@
     });
     map.addEventListener('wheel', event => {
       event.preventDefault();
+      event.stopPropagation();
       wheelRemainder += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? map.clientHeight : 1);
-      if (Math.abs(wheelRemainder) < 65) return;
+      if (Math.abs(wheelRemainder) < 36) return;
       zoomAt(zoom + (wheelRemainder < 0 ? 1 : -1), event.clientX, event.clientY);
       wheelRemainder = 0;
-    }, { passive: false });
+    }, { passive: false, capture: true });
     map.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         setPoint(unproject(center.x, center.y, zoom), 'map', 250);
+      } else if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        zoomAt(zoom + 1);
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        zoomAt(zoom - 1);
       }
     });
     zoomIn.addEventListener('click', () => zoomAt(zoom + 1));
@@ -481,7 +519,18 @@
     if (anchor) form.insertBefore(fieldset, anchor);
     else form.append(fieldset);
     renderCopy();
-    renderMap();
+    if ('IntersectionObserver' in window) {
+      const mapObserver = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        mapReady = true;
+        mapObserver.disconnect();
+        renderMap();
+      }, { rootMargin: '240px' });
+      mapObserver.observe(map);
+    } else {
+      mapReady = true;
+      renderMap();
+    }
     if ('ResizeObserver' in window) new ResizeObserver(renderMap).observe(map);
     else window.addEventListener('resize', renderMap, { passive: true });
     document.querySelector('#language')?.addEventListener('change', renderCopy);
