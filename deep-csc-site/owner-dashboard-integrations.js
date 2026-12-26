@@ -836,7 +836,8 @@
         try {
           await backend.saveOwnerSettings(settings);
           privateSaved = true;
-          await backend.publishSiteAppearance({ ...appearance, publicFees });
+          const publicBranches = (Array.isArray(settings.branchDirectory) ? settings.branchDirectory : []).filter(branch => branch && branch.kind === 'physical' && branch.isActive === true && branch.verified === true && branch.showPublic === true && branch.isMain !== true && String(branch.address || '').trim());
+          await backend.publishSiteAppearance({ ...appearance, publicFees, branches: publicBranches });
           window.PunjabCSCPublicFees = publicFees;
           window.PunjabCSCAppearance?.apply(appearance);
           await backend.recordOwnerDashboardActivity('center_settings_updated', null, { fields_saved: Object.keys(settings).length, public_fee_count: Object.keys(publicFees).length });
