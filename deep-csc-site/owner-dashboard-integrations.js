@@ -510,7 +510,7 @@
       const settingsForm = root.querySelector('.owner-settings-form');
       if (!settingsForm) return;
       const help = root.querySelector('.owner-settings-section .password-note');
-      if (help) help.textContent = 'Profile, tariff notes, receipt details, message templates and QR image are saved to the private owner database. These values do not activate a payment gateway or publish unverified prices.';
+      if (help) help.textContent = 'Edit fee components here. The public website receives totals only; unverified fee rows stay unpublished until you enter confirmed amounts. Saving publishes the approved totals.';
       const paymentIntro = root.querySelector('.owner-payment-section .password-note');
       if (paymentIntro) paymentIntro.textContent = 'Provider and accepted-method preferences sync to the owner database. No gateway credentials are collected here; checkout remains disabled until a secure server integration is configured.';
       const paymentForm = root.querySelector('.owner-payment-form');
@@ -525,7 +525,7 @@
             if (settingsForm.elements[field] && typeof saved[field] === 'string') settingsForm.elements[field].value = saved[field];
           }
           const rates = saved.rates || {};
-          settingsForm.querySelectorAll('.owner-settings-rates input').forEach(input => { if (typeof rates[input.name] === 'string') input.value = rates[input.name]; });
+          settingsForm.querySelectorAll('.owner-settings-rates input').forEach(input => { if (typeof rates[input.name] === 'string') input.value = rates[input.name]; input.dispatchEvent(new Event('input', { bubbles: true })); });
           const existing = new Set([...settingsForm.querySelectorAll('.owner-settings-rates th[scope="row"]')].map(cell => cell.textContent.toLowerCase()));
           for (const name of (Array.isArray(saved.customServices) ? saved.customServices : [])) {
             if (!existing.has(String(name).toLowerCase())) {
@@ -571,17 +571,35 @@
         try { baseNames = JSON.parse(settingsForm.dataset.baseServiceNames || '[]'); } catch { baseNames = []; }
         settings.customServices = names.filter(name => !baseNames.some(base => String(base).toLowerCase() === name.toLowerCase()));
         settingsForm.querySelectorAll('.owner-settings-rates input').forEach(input => { settings.rates[input.name] = input.value.trim(); });
+        const parseAmount = value => { const clean = String(value || '').trim().replace(/^(?:₹|Rs\.?)\s*/i, '').replace(/,/g, ''); if (!/^\d+(?:\.\d{1,2})?$/.test(clean)) return null; const amount = Number(clean); return Number.isFinite(amount) && amount >= 0 && amount <= 10000000 ? amount : null; };
+        const publicFees = {};
+        settingsForm.querySelectorAll('.owner-settings-rates tbody tr').forEach(row => {
+          const name = row.querySelector('th[scope="row"]')?.textContent;
+          const inputs = [...row.querySelectorAll('input')];
+          if (!name || inputs.length !== 2) return;
+          const government = parseAmount(inputs[0].value), facilitation = parseAmount(inputs[1].value);
+          if (government !== null && facilitation !== null) publicFees[name] = Math.round((government + facilitation) * 100) / 100;
+        });
+        settings.publicFees = publicFees;
         const qr = settingsForm.querySelector('.owner-settings-qr-preview img');
         if (qr && qr.src.startsWith('data:image/')) settings.qrDataUrl = qr.src;
         if (settingsForm.querySelector('.owner-settings-qr-preview')?.hidden) settings.qrDataUrl = '';
+        const appearance = window.PunjabCSCAppearance?.readForm(settingsForm);
+        if (appearance === null) return;
+        if (appearance) settings.appearance = appearance;
         const button = settingsForm.querySelector('button[type="submit"]');
         const note = settingsForm.querySelector('.owner-settings-saved');
         button.disabled = true;
+        let privateSaved = false;
         try {
           await backend.saveOwnerSettings(settings);
-          await backend.recordOwnerDashboardActivity('center_settings_updated', null, { fields_saved: Object.keys(settings).length });
-          note.textContent = 'Settings saved securely to your owner account.';
-        } catch (error) { note.textContent = error.message; }
+          privateSaved = true;
+          await backend.publishSiteAppearance({ ...appearance, publicFees });
+          window.PunjabCSCPublicFees = publicFees;
+          window.PunjabCSCAppearance?.apply(appearance);
+          await backend.recordOwnerDashboardActivity('center_settings_updated', null, { fields_saved: Object.keys(settings).length, public_fee_count: Object.keys(publicFees).length });
+          note.textContent = 'Owner settings saved. Public service totals are updated; fee components remain in this owner dashboard.';
+        } catch (error) { note.textContent = privateSaved ? 'Private owner settings saved, but the public website totals could not be published: ' + error.message : error.message; }
         finally { button.disabled = false; }
       };
       settingsForm.querySelector('#owner-add-service')?.addEventListener('click', () => {

@@ -970,7 +970,20 @@
     }
     const layout = String(value.layout || 'responsive');
     if (!['responsive', 'single-column'].includes(layout)) throw new Error('Choose a supported website layout.');
-    return { colors: cleanColors, sections: cleanSections, layout };
+    const publicFees = {};
+    if (value.publicFees && typeof value.publicFees === 'object' && !Array.isArray(value.publicFees)) {
+      const entries = Object.entries(value.publicFees);
+      if (entries.length > 80) throw new Error('Reduce the number of public service totals before publishing.');
+      for (const [name, amount] of entries) {
+        const label = String(name || '').trim();
+        const total = Number(amount);
+        if (!label || label.length > 120 || !Number.isFinite(total) || total < 0 || total > 10000000) {
+          throw new Error('A public service total is not valid. Check the owner rate list.');
+        }
+        publicFees[label] = Math.round(total * 100) / 100;
+      }
+    }
+    return { colors: cleanColors, sections: cleanSections, layout, publicFees };
   }
 
   async function getPublicAppearance() {

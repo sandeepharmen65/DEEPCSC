@@ -172,8 +172,10 @@
   async function loadPublicAppearance() {
     try {
       const saved = await window.DeepCSCBackend?.getPublicAppearance?.();
+      window.PunjabCSCPublicFees = saved?.publicFees && typeof saved.publicFees === 'object' ? saved.publicFees : {};
       apply(saved || defaults);
     } catch {
+      window.PunjabCSCPublicFees = {};
       apply(defaults);
     }
   }

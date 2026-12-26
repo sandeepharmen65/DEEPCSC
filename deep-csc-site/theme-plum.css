@@ -70,7 +70,7 @@ body :is(a:not(.button):not(.brand):not(.home):hover){color:var(--ember-light)!i
 body input::placeholder,body textarea::placeholder{color:#af9daf!important;opacity:1}
 body select option{background:#241728;color:#fff9fc}
 input[type=checkbox],input[type=radio]{accent-color:var(--ember)}
-.booking-form output,.charge,.charge b,.fee-breakdown>span,.fee-breakdown strong,.fee-breakdown .fee-total,.fee-quote>b{color:var(--text-main)!important}
+.booking-form output,.charge,.charge b,.fee-breakdown>span,.fee-breakdown strong,.fee-breakdown .fee-total,.fee-quote>b,.fee-quote .fee-total,.fee-quote .fee-total strong{color:var(--text-main)!important}
 .booking-form input:focus,.booking-form select:focus,.modal-form input:focus,.searchbar:focus-within,.auth-form input:focus,.review-form input:focus,.review-form textarea:focus,.job-description-field textarea:focus,.customer-account-portal input:focus,.otp-card .otp-row input:focus{border-color:var(--ember)!important;box-shadow:0 0 0 3px #ff6a3535,0 7px 18px #ff6a351c!important}
 .steps-grid article{border-top:2px solid var(--ember)!important}
 .about-faq details,.checkout-summary,.owner-settings-rate-wrap{border-color:var(--line-soft)!important}
