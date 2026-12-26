@@ -983,7 +983,36 @@
         publicFees[label] = Math.round(total * 100) / 100;
       }
     }
-    return { colors: cleanColors, sections: cleanSections, layout, publicFees };
+    const branches = [];
+    if (Array.isArray(value.branches)) {
+      if (value.branches.length > 100) throw new Error('Publish no more than 100 verified branch locations.');
+      for (const branch of value.branches) {
+        if (!branch || typeof branch !== 'object' || branch.kind !== 'physical' || branch.isActive !== true || branch.showPublic !== true || branch.isMain === true || branch.verified !== true) continue;
+        const clean = {};
+        for (const field of ['id', 'name', 'district', 'block', 'address', 'managerName', 'phone']) {
+          const text = String(branch[field] || '').trim();
+          if (text.length > ({ id: 80, name: 100, district: 100, block: 100, address: 240, managerName: 100, phone: 24 }[field])) throw new Error('A published branch field is too long.');
+          if (text) clean[field] = text;
+        }
+        if (!clean.id || !clean.name || !clean.district || !clean.address) throw new Error('Each public branch needs a name, district and verified address.');
+        if (clean.phone && !/^\+?[0-9 ()-]{7,24}$/.test(clean.phone)) throw new Error('A published branch phone number is not valid.');
+        clean.kind = 'physical';
+        clean.isActive = true;
+        clean.showPublic = true;
+        clean.isMain = false;
+        clean.verified = true;
+        for (const field of ['latitude', 'longitude']) {
+          if (branch[field] === '' || branch[field] === null || branch[field] === undefined) continue;
+          const coordinate = Number(branch[field]);
+          const min = field === 'latitude' ? 27 : 73;
+          const max = field === 'latitude' ? 33 : 78;
+          if (!Number.isFinite(coordinate) || coordinate < min || coordinate > max) throw new Error('A published branch map location is outside Punjab.');
+          clean[field] = Math.round(coordinate * 1000000) / 1000000;
+        }
+        branches.push(clean);
+      }
+    }
+    return { colors: cleanColors, sections: cleanSections, layout, publicFees, branches };
   }
 
   async function getPublicAppearance() {

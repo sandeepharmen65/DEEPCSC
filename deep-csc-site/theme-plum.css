@@ -210,6 +210,22 @@ dialog::backdrop,dialog.auth-dialog::backdrop,dialog.auth-dialog.otp-dialog::bac
 .corner-card,.document-card,.opportunity-card,.owner-stat,.customer-account-card,.customer-summary-card{position:relative;overflow:hidden}
 .document-card:before,.opportunity-card:before{position:absolute;inset:0;pointer-events:none;content:"";border-radius:inherit;background:linear-gradient(135deg,#ffffff0c,transparent 44%)}
 @media(prefers-reduced-motion:reduce){body::before{display:none}.corner-card,.document-card,.steps-grid article,.opportunity-card,.review-form,.booking-form,.application-panel,.customer-summary-card,.customer-account-card,.customer-application-card,.owner-stat,.owner-chart-panel,.owner-dashboard-section,.owner-record-card,.owner-insight-panel,.doorstep-hero-card,.doorstep-steps li,.doorstep-fee-card,.doorstep-time-card,.checkout-card,.otp-card{transition:none!important;transform:none!important}}
+
+.owner-branch-toolbar,.owner-branch-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.owner-branch-toolbar{align-items:end;margin-bottom:12px}
+.owner-branch-toolbar>label{display:grid;gap:6px;color:var(--text-main);font-size:10px}
+.owner-branch-toolbar input,.owner-branch-form-grid input,.owner-branch-form-grid select{width:100%;min-height:39px;padding:9px 10px;border:1px solid #59445d;border-radius:8px;background:#170f1b;color:#fff9fc}
+.owner-branch-form-grid{margin-bottom:12px}
+.owner-branch-flags{display:flex;flex-wrap:wrap;gap:10px 14px;margin:8px 0;padding:12px;border:1px solid #59445d;border-radius:10px}
+.owner-branch-flags legend{padding:0 5px;color:#ffad82;font-size:10px;font-weight:800}
+.owner-branch-flags label{display:flex;align-items:center;gap:7px;color:#fff9fc;font-size:10px}
+.owner-branch-flags input{accent-color:#f57845}
+.owner-branch-warning{padding:10px 12px;border:1px solid #7b4d36;border-radius:9px;background:#362329;color:#ffe0ca;font-size:10px;line-height:1.6}
+.owner-branch-record-list{margin-top:16px}
+.owner-branch-list-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:430px;overflow:auto;padding:3px}
+.owner-branch-row{min-width:0;padding:9px;border:1px solid #59445d;border-radius:8px;background:#211625;color:#eee4ef;text-align:left;font-size:9px;line-height:1.45}
+.owner-branch-row[aria-pressed=true],.owner-branch-row:hover{border-color:#ff9868;background:#392735;color:#fff9fc}
+@media(max-width:760px){.owner-branch-toolbar,.owner-branch-form-grid,.owner-branch-list-items{grid-template-columns:1fr}.owner-branch-toolbar .owner-tool-button{width:100%}}
 .owner-transaction-stat{background:linear-gradient(145deg,#2b1d30,#211625)!important;border-color:#4d394f!important;box-shadow:inset 0 1px #ffffff14,0 7px 0 #120b15!important}
 .owner-transaction-stat span,.owner-transactions-message{color:#ded1e0!important}
 .owner-transaction-stat strong{color:#fff9fc!important}

@@ -599,6 +599,155 @@
       catch (error) { applicationLoadError = schemaSetupHint(error); }
     }
 
+    async function connectBranches() {
+      const section = root.querySelector('#owner-branches');
+      const form = section?.querySelector('.owner-branches-form');
+      const list = section?.querySelector('.owner-branch-record-list');
+      if (!section || !form || !list || section.dataset.connected === 'true') return;
+      section.dataset.connected = 'true';
+      const status = form.querySelector('.owner-branch-status');
+      const districtInput = form.elements.district;
+      const blockInput = form.elements.block;
+      const searchInput = form.elements.search;
+      let districts = [];
+      let records = [];
+      let settings = {};
+      const setStatus = text => { status.textContent = text; };
+      const slug = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
+      const safeText = (value, max) => String(value || '').trim().slice(0, max);
+      const makeDefaults = () => {
+        const rows = [{ id: 'main-sangrur', name: 'Main branch label · Sangrur', district: 'Sangrur', block: 'Sangrur', kind: 'physical', isActive: true, verified: false, showPublic: false, isMain: true, address: '', managerName: '', phone: '', latitude: '', longitude: '' }];
+        districts.forEach(district => district.blocks.forEach(block => rows.push({ id: `coverage-${slug(district.name)}-${slug(block)}`, name: `${block} · ${district.name} coverage`, district: district.name, block, kind: 'coverage', isActive: true, verified: false, showPublic: false, isMain: false, address: '', managerName: '', phone: '', latitude: '', longitude: '' })));
+        return rows;
+      };
+      const fillBlocks = selected => {
+        const district = districts.find(item => item.name === districtInput.value);
+        blockInput.replaceChildren(new Option(district ? 'District-wide / choose block' : 'Choose a district first', ''));
+        for (const block of district?.blocks || []) blockInput.add(new Option(block, block));
+        if (selected && [...blockInput.options].some(option => option.value === selected)) blockInput.value = selected;
+      };
+      const readForm = () => ({
+        id: form.elements.id.value,
+        name: safeText(form.elements.name.value, 100),
+        kind: form.elements.kind.value === 'physical' ? 'physical' : 'coverage',
+        district: districtInput.value,
+        block: blockInput.value,
+        address: safeText(form.elements.address.value, 240),
+        managerName: safeText(form.elements.managerName.value, 100),
+        phone: safeText(form.elements.phone.value, 24),
+        latitude: form.elements.latitude.value ? Number(form.elements.latitude.value) : '',
+        longitude: form.elements.longitude.value ? Number(form.elements.longitude.value) : '',
+        isActive: form.elements.isActive.checked,
+        verified: form.elements.verified.checked,
+        showPublic: form.elements.showPublic.checked,
+        isMain: records.find(item => item.id === form.elements.id.value)?.isMain === true
+      });
+      const selectRecord = record => {
+        if (!record) return;
+        form.elements.id.value = record.id;
+        form.elements.name.value = record.name || '';
+        form.elements.kind.value = record.kind === 'physical' ? 'physical' : 'coverage';
+        districtInput.value = record.district || '';
+        fillBlocks(record.block || '');
+        for (const key of ['address','managerName','phone','latitude','longitude']) form.elements[key].value = record[key] ?? '';
+        for (const key of ['isActive','verified','showPublic']) form.elements[key].checked = record[key] === true;
+        form.elements.isMain.checked = record.isMain === true;
+        form.elements.isMain.disabled = record.isMain !== true;
+        form.elements.showPublic.disabled = record.isMain === true;
+        form.elements.kind.disabled = record.isMain === true;
+        renderList();
+      };
+      function renderList() {
+        const query = String(searchInput.value || '').trim().toLocaleLowerCase();
+        list.replaceChildren();
+        const matches = records.filter(record => [record.name, record.district, record.block, record.address, record.managerName].some(value => String(value || '').toLocaleLowerCase().includes(query)));
+        const summary = el('p', 'password-note', `${records.length} private records · ${districts.length} districts · ${districts.reduce((sum, district) => sum + district.blocks.length, 0)} blocks · ${records.filter(record => record.kind === 'physical' && record.verified && record.isActive && record.showPublic && !record.isMain && record.address).length} public physical branches`);
+        list.append(summary);
+        if (!matches.length) { list.append(el('p', 'password-note', 'No saved records match this search.')); return; }
+        const rows = el('div', 'owner-branch-list-items');
+        for (const record of matches.slice(0, 220)) {
+          const button = el('button', 'owner-branch-row', `${record.isMain ? 'MAIN · ' : ''}${record.name} · ${record.kind === 'physical' ? 'physical branch' : 'online coverage'}${record.showPublic && record.verified && record.isActive && record.address && !record.isMain ? ' · public' : ' · private'}`);
+          button.type = 'button';
+          button.setAttribute('aria-pressed', String(form.elements.id.value === record.id));
+          button.addEventListener('click', () => selectRecord(record));
+          rows.append(button);
+        }
+        if (matches.length > 220) rows.append(el('p', 'password-note', 'Search by district or block to narrow the list.'));
+        list.append(rows);
+      }
+      const persist = async () => {
+        settings = { ...((await backend.getOwnerSettings()) || {}) };
+        settings.branchDirectory = records;
+        await backend.saveOwnerSettings(settings);
+      };
+      const publish = async () => {
+        const publicBranches = records.filter(record => record.kind === 'physical' && record.isActive === true && record.verified === true && record.showPublic === true && record.isMain !== true && record.address);
+        const current = await backend.getPublicAppearance().catch(() => null);
+        const base = current || settings.appearance || { colors: { base: '#160e19', surface: '#2a1c30', text: '#fff9fc', accent: '#ff784f' }, sections: { homeVisit: true, documents: true, news: true, reviews: true, about: true, chatbot: true }, layout: 'responsive', publicFees: {} };
+        await backend.publishSiteAppearance({ ...base, branches: publicBranches });
+      };
+      try {
+        const response = await fetch('/punjab-service-areas.json?v=20261225a', { cache: 'default' });
+        if (!response.ok) throw new Error('The Punjab service-area list could not load. Refresh this page and try again.');
+        const directory = await response.json();
+        districts = Array.isArray(directory.districts) ? directory.districts.filter(item => typeof item?.name === 'string' && Array.isArray(item.blocks)) : [];
+        if (districts.length !== 23) throw new Error('The district list could not be verified. Branch editing is paused.');
+        districtInput.replaceChildren(new Option('Choose district', ''));
+        districts.forEach(item => districtInput.add(new Option(item.name, item.name)));
+        const saved = await backend.getOwnerSettings();
+        settings = saved && typeof saved === 'object' ? saved : {};
+        const defaults = makeDefaults();
+        const savedRows = Array.isArray(settings.branchDirectory) ? settings.branchDirectory.filter(row => row && typeof row.id === 'string') : [];
+        const savedById = new Map(savedRows.map(row => [row.id, row]));
+        records = defaults.map(row => ({ ...row, ...(savedById.get(row.id) || {}) }));
+        const known = new Set(records.map(row => row.id));
+        savedRows.filter(row => !known.has(row.id)).slice(0, 100).forEach(row => records.push({ ...row, isMain: false }));
+        selectRecord(records[0]);
+        setStatus('Directory loaded. All listed districts and blocks begin as online service coverage; physical branch details are private drafts.');
+      } catch (error) {
+        setStatus('Could not load branch records: ' + (error.message || 'Unknown error'));
+        return;
+      }
+      districtInput.addEventListener('change', () => fillBlocks(''));
+      searchInput.addEventListener('input', renderList);
+      form.querySelector('.owner-branch-add').addEventListener('click', () => {
+        const id = 'physical-' + crypto.randomUUID();
+        const district = 'Sangrur';
+        const record = { id, name: '', district, block: '', kind: 'physical', isActive: true, verified: false, showPublic: false, isMain: false, address: '', managerName: '', phone: '', latitude: '', longitude: '' };
+        records.push(record);
+        searchInput.value = '';
+        selectRecord(record);
+        form.elements.name.focus();
+        setStatus('New physical branch draft added. Save a real address and verify it before publishing.');
+      });
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const row = readForm();
+        if (!row.name || !row.district || !districts.some(item => item.name === row.district) || (row.block && !districts.find(item => item.name === row.district)?.blocks.includes(row.block))) { setStatus('Enter a name and choose a valid Punjab district and block.'); return; }
+        if (row.phone && !/^\+?[0-9 ()-]{7,24}$/.test(row.phone)) { setStatus('Enter a valid branch phone number or clear the field.'); return; }
+        if (row.latitude !== '' && (!Number.isFinite(row.latitude) || row.latitude < 27 || row.latitude > 33)) { setStatus('Latitude must be inside Punjab.'); return; }
+        if (row.longitude !== '' && (!Number.isFinite(row.longitude) || row.longitude < 73 || row.longitude > 78)) { setStatus('Longitude must be inside Punjab.'); return; }
+        if (row.kind === 'physical' && row.showPublic && (!row.verified || !row.address || row.isMain)) { setStatus('A public branch needs a verified real address; the main Sangrur label stays private.'); return; }
+        if (row.kind !== 'physical') { row.verified = false; row.showPublic = false; row.address = ''; row.managerName = ''; row.phone = ''; row.latitude = ''; row.longitude = ''; }
+        const index = records.findIndex(item => item.id === row.id);
+        if (index < 0) { setStatus('Select a saved branch or service-area record first.'); return; }
+        records[index] = { ...records[index], ...row };
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        setStatus('Saving to private owner settings…');
+        try {
+          await persist();
+          try {
+            await publish();
+            await backend.recordOwnerDashboardActivity('branch_directory_updated', null, { record_count: records.length, public_branch_count: records.filter(item => item.kind === 'physical' && item.isActive && item.verified && item.showPublic && !item.isMain && item.address).length });
+            setStatus('Branch settings saved privately. Only verified physical branches you selected are public.');
+          } catch (error) { setStatus('Private branch settings saved, but public branch details could not update: ' + error.message); }
+          renderList();
+        } catch (error) { setStatus('Could not save branch settings: ' + (error.message || 'Unknown error')); }
+        finally { button.disabled = false; }
+      });
+    }
+
     function connectSettings() {
       const settingsForm = root.querySelector('.owner-settings-form');
       if (!settingsForm) return;
@@ -823,6 +972,7 @@
 
     async function loadAll() {
       connectSettings();
+      connectBranches().catch(error => rootPanel.append(el('p', 'owner-live-error', error.message)));
       connectCertificates().catch(error => rootPanel.append(el('p', 'owner-live-error', error.message)));
       await loadApplications();
       const tasks = [refreshFinance(), refreshInventory(), refreshReminders(), refreshPcSessions(), refreshActivity()];

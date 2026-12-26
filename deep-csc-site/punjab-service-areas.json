@@ -1,0 +1,31 @@
+{
+  "state": "Punjab",
+  "source": "Integrated Government Online Directory (LGD)",
+  "sourceUrl": "https://igod.gov.in/sg/PB/E042/organizations",
+  "lastVerified": "2026-12-24",
+  "districts": [
+    { "name": "Amritsar", "blocks": ["Ajnala", "Attari", "Chogawan", "Harshe Chhina", "Jandiala Guru", "Majitha-1", "Majitha-2", "Ramdas", "Rayya", "Tarsikka", "Verka"] },
+    { "name": "Barnala", "blocks": ["Barnala", "Mehal Kalan", "Sehna"] },
+    { "name": "Bathinda", "blocks": ["Bathinda", "Bhagta Bhaika", "Goniana", "Maur", "Nathana", "Phul", "Rampura", "Sangat", "Talwandi Sabo"] },
+    { "name": "Faridkot", "blocks": ["Faridkot", "Jaitu", "Kot Kapura"] },
+    { "name": "Fatehgarh Sahib", "blocks": ["Amloh", "Bassi Pathana", "Khamano", "Khera", "Sirhind"] },
+    { "name": "Fazilka", "blocks": ["Abohar", "Arniwala Shiekh Subhan", "Fazilka", "Jalalabad", "Khuian Sarwar"] },
+    { "name": "Ferozepur", "blocks": ["Firozpur", "Ghall Khurd", "Guru Har Sahai", "Makhu", "Mamdot", "Zira"] },
+    { "name": "Gurdaspur", "blocks": ["Batala", "Dera Baba Nanak", "Dhariwal", "Dinanagar", "Dorangla", "Fatehgarh Churian", "Gurdaspur", "Kahnuwan", "Kalanaur", "Qadian", "Sri Hargobindpur"] },
+    { "name": "Hoshiarpur", "blocks": ["Bhunga", "Dasuya", "Garhshankar", "Hajipur", "Hoshiarpur-I", "Hoshiarpur-II", "Mahilpur", "Mukerian", "Talwara", "Tanda"] },
+    { "name": "Jalandhar", "blocks": ["Adampur", "Bhogpur", "Jalandhar-West", "Jalandhar-East", "Lohian", "Mehatpur", "Nakodar", "Nurmahal", "Phillaur", "Rurka Kalan", "Shahkot"] },
+    { "name": "Kapurthala", "blocks": ["Fattu Dhinga at Dhilwan", "Kapurthala", "Nadala", "Phagwara", "Sultanpur Lodhi"] },
+    { "name": "Ludhiana", "blocks": ["Dehlon", "Doraha", "Jagraon", "Khanna", "Koom Kalan", "Ludhiana-1", "Ludhiana-2", "Machhiwara", "Maloud", "Mullanpur", "Pakhowal", "Raikot", "Samrala", "Sudhar"] },
+    { "name": "Malerkotla", "blocks": ["Ahmedgarh", "Amargarh", "Malerkotla (Head Quarter)"] },
+    { "name": "Mansa", "blocks": ["Bhikhi", "Budhlada", "Jhunir", "Mansa", "Sardulgarh"] },
+    { "name": "Moga", "blocks": ["Baghapurana", "Dharmkot", "Kot-Ise-Khan", "Moga", "Moga-I", "Nihal Singh Wala"] },
+    { "name": "Pathankot", "blocks": ["Bamial", "Dharkalan", "Gharota", "Narot Jaimal Singh", "Pathankot", "Sujanpur"] },
+    { "name": "Patiala", "blocks": ["Bhuner Heri", "Ghanaur", "Nabha", "Patiala", "Patiala Rural", "Patran", "Rajpura", "Samana", "Sanour", "Shambu Kalan"] },
+    { "name": "Rupnagar", "blocks": ["Anandpur Sahib", "Chamkaur Sahib", "Morinda", "Nangal", "Nurpur Bedi", "Rupnagar"] },
+    { "name": "S.A.S Nagar", "blocks": ["Dera Bassi", "Kharar", "Majri", "Mohali"] },
+    { "name": "Sangrur", "blocks": ["Andana", "Bhawani Garh", "Chhajli", "Dhuri", "Dirba", "Lehragaga", "Sangrur", "Sherpur", "Sunam", "Sunam Udham Singh Wala-2 At Sangrur"] },
+    { "name": "Shahid Bhagat Singh Nagar", "blocks": ["Aur", "Balachaur", "Banga", "Nawanshahr", "Saroya"] },
+    { "name": "Sri Muktsar Sahib", "blocks": ["Gidderbaha", "Lambi", "Malout", "Sri Muktsar Sahib"] },
+    { "name": "Tarn Taran", "blocks": ["Bhikhi Wind-13", "Chohla Sahib-8", "Gandiwind-9", "Khadur-Sahib-10", "Nagoke", "Naushehra Pannuan-11", "Patti-14", "Tarn Taran-12", "Valtoha-15"] }
+  ]
+}

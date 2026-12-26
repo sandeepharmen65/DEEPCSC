@@ -1,0 +1,40 @@
+.branch-directory-page{min-height:100vh;background:var(--paper,#160e19);color:var(--ink,#fff9fc)}
+.branch-directory-page .topbar{position:sticky;display:flex;gap:22px;padding-inline:clamp(16px,5vw,72px);background:#160e19f2;border-color:#39263e}
+.branch-directory-page .brand small{color:#ff9b74}
+.branch-directory-page .brand-mark{background:linear-gradient(145deg,#ff9b52,#f05b35);color:#24131d}
+.branch-directory-page .topbar nav a{color:#eee4ef}
+.branch-directory-page .branch-directory-hero,.branch-directory-page .branch-directory-content,.branch-directory-page .verified-branch-section{width:min(1120px,calc(100% - 36px));margin:0 auto}
+.branch-directory-hero{padding:70px 0 40px}
+.branch-directory-hero h1{max-width:850px;margin:10px 0 15px;color:#fff9fc;font:700 clamp(38px,6vw,70px)/1.02 Outfit,Arial,sans-serif;letter-spacing:-.045em}
+.branch-directory-hero>p,.branch-directory-note,.verified-branch-section>p{max-width:850px;color:#d7cbd9;line-height:1.7;font-size:15px}
+.branch-directory-pills{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
+.branch-directory-pills span{padding:9px 12px;border:1px solid #624867;border-radius:999px;background:#2a1c30;color:#fff9fc;font-size:12px;font-weight:700}
+.branch-directory-content{padding:28px;border:1px solid #4b384f;border-radius:24px;background:linear-gradient(145deg,#2b1d30,#211625 72%);box-shadow:0 20px 60px #09050e60}
+.branch-directory-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.branch-directory-heading h2,.verified-branch-section h2{margin:5px 0;color:#fff9fc;font:700 clamp(25px,3vw,38px)/1.12 Outfit,Arial,sans-serif}
+.branch-directory-page .eyebrow{color:#ff9b74;font-size:10px;font-weight:900;letter-spacing:1.4px}
+.branch-directory-controls{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(190px,1fr) minmax(190px,1fr) auto;align-items:end;gap:12px;margin-top:23px}
+.branch-directory-controls label{display:grid;gap:7px;color:#e3d6e6;font-size:12px;font-weight:700}
+.branch-directory-controls input,.branch-directory-controls select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #634c68;border-radius:10px;background:#170f1b;color:#fff9fc}
+.branch-directory-controls input::placeholder{color:#aa98ad}
+.branch-directory-controls .button{min-height:44px;background:#f57845;color:#24131d}
+.branch-directory-status{min-height:20px;margin:14px 0;color:#fbb48f;font-size:13px}
+.branch-area-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.branch-area-card,.verified-branch-card{padding:17px;border:1px solid #4e3a53;border-radius:15px;background:#1d1421}
+.branch-area-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.branch-area-card h3,.verified-branch-card h3{margin:0;color:#fff9fc;font:700 18px/1.25 Outfit,Arial,sans-serif}
+.branch-count{flex:0 0 auto;color:#ffae83;font-size:12px;font-weight:800}
+.branch-area-label{margin:9px 0;color:#cbbdce;font-size:10px;font-weight:800;letter-spacing:.7px}
+.branch-block-list{display:flex;flex-wrap:wrap;gap:7px}
+.branch-block-chip{padding:7px 9px;border:1px solid #59445d;border-radius:999px;background:#302033;color:#fff9fc;font-size:11px}
+.branch-block-chip:hover,.branch-block-chip:focus-visible{border-color:#ff9868;background:#49303b;outline:2px solid #ff9868;outline-offset:2px}
+.branch-empty{margin:0;color:#d7cbd9;line-height:1.6}
+.verified-branch-section{padding:55px 0 70px}
+.verified-branch-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.verified-branch-area,.verified-branch-address,.verified-branch-manager{color:#d7cbd9;line-height:1.6}
+.verified-branch-contact,.verified-branch-map{display:inline-block;margin:5px 12px 0 0;color:#ffad82;font-weight:800}
+.branch-directory-footer{gap:15px;border-top:1px solid #3c2a41;color:#e8dce9}
+.branch-directory-footer a{color:#ffad82}
+@media(max-width:900px){.branch-directory-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-directory-controls button{justify-self:start}.branch-area-results,.verified-branch-list{grid-template-columns:1fr}}
+@media(max-width:680px){.branch-directory-page .topbar{height:auto;min-height:65px;flex-wrap:wrap}.branch-directory-page .topbar nav{display:flex;position:static;flex-direction:row;flex-wrap:wrap;margin:0;background:transparent;box-shadow:none;padding:8px 0}.branch-directory-page .topbar nav a{padding:7px 0;font-size:10px}.branch-directory-page .topbar>.button{padding:9px;font-size:10px}.branch-directory-hero{padding-top:43px}.branch-directory-content{padding:17px}.branch-directory-heading{align-items:flex-start;flex-direction:column}.branch-directory-controls{grid-template-columns:1fr}.branch-directory-controls button{width:100%}}
+@media(prefers-reduced-motion:reduce){.branch-directory-page *{scroll-behavior:auto!important;transition:none!important}}
