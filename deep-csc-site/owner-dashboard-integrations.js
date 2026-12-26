@@ -190,6 +190,7 @@
         setOperationState(1, 'Expense setup needed', false);
       }
       renderFinance(results[0].status === 'rejected' ? results[0].reason : null);
+      renderTransactions(results[0].status === 'rejected' ? results[0].reason : null);
       renderExpenses(results[1].status === 'rejected' ? results[1].reason : null);
       updateOverview();
     };
@@ -259,7 +260,7 @@
         if (row.payment_reference) item.append(el('small', '', 'Reference: ' + row.payment_reference));
         const actions = el('div', 'owner-live-actions');
         if (row.status === 'due') {
-          const method = selectField('Received by', 'method', [['upi','UPI'],['cash','Cash'],['bank_transfer','Bank transfer'],['card','Card'],['other','Other']]);
+          const method = selectField('Received by', 'method', [['upi','UPI'],['cash','Cash'],['bank_transfer','Bank transfer'],['card','Debit / credit / ATM card'],['other','Other']]);
           const reference = inputField('Payment reference (optional)', 'reference', 'text', { maxLength: 160 });
           const paid = actionButton('Record payment received', 'auth-submit');
           paid.onclick = async () => {
@@ -287,6 +288,98 @@
       });
       if (!paymentRows.length) list.append(el('p', 'password-note', 'No payment records yet.'));
       finance.append(form, list);
+    }
+
+    function renderTransactions(loadError = null) {
+      const section = root.querySelector('#owner-transactions');
+      if (!section) return;
+      const summary = section.querySelector('.owner-transaction-summary');
+      const body = section.querySelector('.owner-transaction-table tbody');
+      const message = section.querySelector('.owner-transactions-message');
+      const search = section.querySelector('input[type="search"]');
+      const statusFilter = section.querySelector('select[aria-label="Filter transactions by status"]');
+      const methodFilter = section.querySelector('select[aria-label="Filter transactions by payment method"]');
+      const exportButton = section.querySelector('.owner-tool-button');
+      if (!summary || !body || !message) return;
+      summary.replaceChildren();
+      body.replaceChildren();
+      if (loadError) {
+        message.textContent = schemaSetupHint(loadError);
+        return;
+      }
+
+      const paid = paymentRows.filter(row => row.status === 'paid');
+      const due = paymentRows.filter(row => row.status === 'due');
+      const received = paid.reduce((sum, row) => sum + Number(row.total_amount_paise || 0), 0);
+      const dueAmount = due.reduce((sum, row) => sum + Number(row.total_amount_paise || 0), 0);
+      for (const [label, value] of [
+        ['Recorded received', money(received)],
+        ['Open dues', money(dueAmount)],
+        ['Transaction records', String(paymentRows.length)]
+      ]) {
+        const card = el('article', 'owner-transaction-stat');
+        card.append(el('span', '', label), el('strong', '', value));
+        summary.append(card);
+      }
+
+      const methodLabels = { upi: 'UPI', cash: 'Cash', bank_transfer: 'Bank transfer', card: 'Debit / credit / ATM card', other: 'Other' };
+      const filteredRows = () => {
+        const query = String(search?.value || '').trim().toLocaleLowerCase();
+        const status = statusFilter?.value || 'all';
+        const method = methodFilter?.value || 'all';
+        return paymentRows.filter(row => {
+          const customer = row.customer_applications || {};
+          const appShort = String(row.application_id || '').slice(0, 8).toUpperCase();
+          const searchable = [customer.applicant_name, row.service_name, row.payment_reference, appShort, row.notes, methodLabels[row.method] || row.method].join(' ').toLocaleLowerCase();
+          return (!query || searchable.includes(query)) && (status === 'all' || row.status === status) && (method === 'all' || row.method === method);
+        }).sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
+      };
+      const renderRows = () => {
+        body.replaceChildren();
+        const rows = filteredRows();
+        for (const row of rows) {
+          const customer = row.customer_applications || {};
+          const tr = document.createElement('tr');
+          const date = row.status === 'paid' && row.paid_at ? row.paid_at : row.created_at;
+          const applicationLabel = row.application_id ? 'Application ' + String(row.application_id).slice(0, 8).toUpperCase() : 'Walk-in / unlinked';
+          const values = [
+            date ? new Date(date).toLocaleString('en-IN') : 'Date unavailable',
+            [customer.applicant_name || 'Customer not linked', applicationLabel].join(' · '),
+            row.service_name || 'Service not recorded',
+            methodLabels[row.method] || (row.method ? String(row.method).replaceAll('_', ' ') : 'Not recorded'),
+            money(row.total_amount_paise),
+            row.status || 'Unknown',
+            row.payment_reference || '—'
+          ];
+          values.forEach((value, index) => {
+            const cell = document.createElement(index === 0 ? 'th' : 'td');
+            if (index === 0) cell.scope = 'row';
+            cell.textContent = value;
+            if (index === 5) cell.className = 'owner-transaction-status is-' + String(row.status || 'unknown').replace(/[^a-z-]/g, '');
+            tr.append(cell);
+          });
+          body.append(tr);
+        }
+        if (!rows.length) {
+          const tr = document.createElement('tr');
+          const cell = el('td', 'owner-transaction-empty', paymentRows.length ? 'No transactions match these filters.' : 'No payment records have been entered yet.');
+          cell.colSpan = 7;
+          tr.append(cell);
+          body.append(tr);
+        }
+        message.textContent = `Showing ${rows.length} of ${paymentRows.length} owner-entered records. Live gateway / bank transactions are not connected.`;
+      };
+      if (!section.dataset.filtersBound) {
+        search?.addEventListener('input', renderRows);
+        statusFilter?.addEventListener('change', renderRows);
+        methodFilter?.addEventListener('change', renderRows);
+        exportButton?.addEventListener('click', () => {
+          const rows = filteredRows();
+          downloadCsv('punjab-csc-payment-transactions.csv', ['Date', 'Customer', 'Application', 'Service', 'Method', 'Amount INR', 'Status', 'Payment reference'], rows.map(row => [row.status === 'paid' && row.paid_at ? row.paid_at : row.created_at, row.customer_applications?.applicant_name || '', row.application_id || '', row.service_name, methodLabels[row.method] || row.method || '', Number(row.total_amount_paise || 0) / 100, row.status, row.payment_reference || '']));
+        });
+        section.dataset.filtersBound = 'true';
+      }
+      renderRows();
     }
 
     function printReceipt(row) {

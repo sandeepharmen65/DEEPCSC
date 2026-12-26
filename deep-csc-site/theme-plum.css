@@ -210,6 +210,15 @@ dialog::backdrop,dialog.auth-dialog::backdrop,dialog.auth-dialog.otp-dialog::bac
 .corner-card,.document-card,.opportunity-card,.owner-stat,.customer-account-card,.customer-summary-card{position:relative;overflow:hidden}
 .document-card:before,.opportunity-card:before{position:absolute;inset:0;pointer-events:none;content:"";border-radius:inherit;background:linear-gradient(135deg,#ffffff0c,transparent 44%)}
 @media(prefers-reduced-motion:reduce){body::before{display:none}.corner-card,.document-card,.steps-grid article,.opportunity-card,.review-form,.booking-form,.application-panel,.customer-summary-card,.customer-account-card,.customer-application-card,.owner-stat,.owner-chart-panel,.owner-dashboard-section,.owner-record-card,.owner-insight-panel,.doorstep-hero-card,.doorstep-steps li,.doorstep-fee-card,.doorstep-time-card,.checkout-card,.otp-card{transition:none!important;transform:none!important}}
+.owner-transaction-stat{background:linear-gradient(145deg,#2b1d30,#211625)!important;border-color:#4d394f!important;box-shadow:inset 0 1px #ffffff14,0 7px 0 #120b15!important}
+.owner-transaction-stat span,.owner-transactions-message{color:#ded1e0!important}
+.owner-transaction-stat strong{color:#fff9fc!important}
+.owner-transaction-table-wrap{border-color:#4d394f!important;background:#211625!important}
+.owner-transaction-table th,.owner-transaction-table td{border-color:#49364c!important;color:#e9deeb!important}
+.owner-transaction-table thead th{background:#34233a!important;color:#fff9fc!important}
+.owner-transaction-table tbody th{color:#e1d5e2!important}
+.owner-transaction-empty{color:#ded1e0!important}
+.owner-transaction-filters input,.owner-transaction-filters select{background:#211625!important;border-color:#59445d!important;color:#fff9fc!important}
 
 /* Customer account clarity, private application wizard, and approved website reviews */
 .toast{top:14px!important;bottom:auto!important;transform:translate(-50%,-12px)!important;z-index:250!important;max-width:min(560px,calc(100vw - 28px));text-align:center}.toast.show{transform:translate(-50%,0)!important}

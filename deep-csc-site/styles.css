@@ -584,3 +584,18 @@ body.auth-locked{overflow:hidden}body.auth-locked #modal .modal-close{display:no
 .auth-return-button:focus-visible{outline:3px solid #c6e18c;outline-offset:3px}
 @media(max-width:700px){.auth-return-button{top:10px;left:10px;min-height:37px;padding:0 11px;font-size:10px}}
 @media(max-width:760px){.customer-account-actions .customer-section-heading{align-items:flex-start}.owner-customer-detail-grid{grid-template-columns:1fr}.owner-customer-actions{display:grid;grid-template-columns:1fr}.owner-customer-actions .auth-switch,.owner-customer-actions .customer-delete-button{width:100%}.customer-data-request-row{align-items:flex-start;flex-direction:column}.customer-data-access-panel .customer-secondary-button{width:100%}}
+.owner-transaction-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.owner-transaction-stat{display:grid;gap:5px;min-width:0;padding:12px;border:1px solid #e7ebf1;border-radius:9px;background:#fff}
+.owner-transaction-stat span{color:#788396;font-size:9px;font-weight:700}
+.owner-transaction-stat strong{color:#303a4b;font-size:16px;overflow-wrap:anywhere}
+.owner-transaction-filters{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(2,minmax(145px,1fr)) auto;gap:8px;align-items:center;margin:12px 0}
+.owner-transaction-filters input,.owner-transaction-filters select{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid #dce1e8;border-radius:8px;background:#fff;color:#354154;font:500 10px 'DM Sans',Arial,sans-serif}
+.owner-transaction-table-wrap{width:100%;overflow:auto;border:1px solid #e9edf2;border-radius:9px}
+.owner-transaction-table{width:100%;min-width:820px;border-collapse:collapse;text-align:left}
+.owner-transaction-table th,.owner-transaction-table td{padding:10px 11px;border-bottom:1px solid #edf0f4;color:#526075;font-size:9px;line-height:1.45;vertical-align:top}
+.owner-transaction-table thead th{position:sticky;top:0;background:#f7f9fc;color:#344054;font-weight:800;white-space:nowrap}
+.owner-transaction-table tbody th{color:#667287;font-weight:600;white-space:nowrap}
+.owner-transaction-table .owner-transaction-status{font-weight:800;text-transform:capitalize}
+.owner-transaction-status.is-paid{color:#14784d}.owner-transaction-status.is-due{color:#a15d00}.owner-transaction-status.is-cancelled{color:#9b3f47}
+.owner-transaction-empty{text-align:center!important;color:#788396!important;padding:22px!important}
+@media(max-width:760px){.owner-transaction-summary{grid-template-columns:1fr 1fr}.owner-transaction-filters{grid-template-columns:1fr 1fr}.owner-transaction-filters input{grid-column:1/-1}.owner-transaction-filters .owner-tool-button{grid-column:1/-1;width:100%}}
