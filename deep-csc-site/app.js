@@ -122,7 +122,7 @@
     {names:['Death Registration (After 1 Year)'],government:'₹20',cafe:'₹200',total:'₹220',certainty:'estimate',adjusted:true},
     {names:['Kandi / Border Certificate (Tatkal Facilitation)','Rural Certificate (Tatkal Facilitation)'],government:'₹0',cafe:'₹600',total:'₹600',certainty:'listed'},
     {names:['Kandi Area Certificate','Border Area Certificate','Rural Area Certificate','Rural / Border Area Certificate'],government:'Not verified',cafe:'Not verified',total:'Confirm current portal fee',certainty:'confirm'},
-    {names:['Budhapa Pension','Widow Pension','Divyang Pension','Old age pension','Disability pension'],government:'Not verified',cafe:'Not verified',total:'Confirm current portal fee',certainty:'confirm'},
+    {names:['Budhapa Pension','Widow Pension','Divyang Pension','Old age pension','Disability pension'],government:'₹0',cafe:'₹100',total:'₹100',certainty:'listed',adjusted:true},
     {names:['SC Scholarship Form','OBC Scholarship Form'],government:'Not verified',cafe:'Not verified',total:'Confirm current scheme fee',certainty:'confirm'},
     // Existing non-PDF estimates remain separate and are not treated as verified fees.
     {names:['PAN Card','PAN Card (New / Correction)'],government:'₹107 (noted)',cafe:'₹40–₹100',total:'₹200',certainty:'listed'},
